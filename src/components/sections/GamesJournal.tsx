@@ -3,7 +3,7 @@ import { OrnamentRule, Sparkle } from "@/components/celestial/Ornaments";
 import GameSection from "@/components/sections/GameSection";
 import FadeIn from "@/components/ui/FadeIn";
 import SplitText from "@/components/ui/SplitText";
-import { gameCategories } from "@/data/games";
+import { gameCategories, gamesIntro } from "@/data/games";
 import { cn } from "@/lib/utils";
 
 // Golden stars, each on its own rhythm so no two pulse together. Kept to the
@@ -76,7 +76,7 @@ export default function GamesJournal({ level: H = "h3", limit, aside, className 
           </H>
           <FadeIn delay={0.2}>
             <p className="display mt-3 text-[1.3rem] font-normal italic leading-snug text-mute">
-              A little universe of mine — different worlds, different stories, and countless hours spent exploring them.
+              {gamesIntro}
             </p>
           </FadeIn>
         </div>

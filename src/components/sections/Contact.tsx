@@ -18,7 +18,7 @@ export default function Contact() {
         index={7}
         eyebrow="Correspondence"
         title="Contact"
-        description="Have an interesting project in mind? Let's build something."
+        description={profile.contactNote}
       />
 
       <div className="relative mt-14 grid gap-12 lg:grid-cols-12">

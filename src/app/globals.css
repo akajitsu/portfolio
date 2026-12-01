@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The 3D exploration at /explore: its own palette and classes, all scoped to .astra-root. */
+@import "../explore/explore.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

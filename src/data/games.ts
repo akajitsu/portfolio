@@ -8,6 +8,9 @@ import type { GameCategory } from "@/types";
 //  • Ao Oni — art from the officially licensed 青鬼 app (LiTMUS) on the App Store.
 // Games without `art` (currently Minecraft) simply show no preview.
 
+/** The line under "Games I love" (on the site and in the 3D universe). */
+export const gamesIntro = "A little universe of mine — different worlds, different stories, and countless hours spent exploring them.";
+
 export const gameCategories: GameCategory[] = [
   {
     id: "popular",

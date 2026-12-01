@@ -1,0 +1,615 @@
+/* ─── The 3D exploration (/explore) ──────────────────────────────────────────
+   Imported by globals.css. Its own palette and component classes (astra-*),
+   all scoped to .astra-root, so the portfolio's pages look exactly as before. */
+
+
+/* The touch layout (joystick, boost, controls moved out of the thumbs' way).
+   Set on <html> by useTouchUI: phones and tablets, or any device the moment
+   it's touched — so a touchscreen laptop gets the touch layout when used as one. */
+@custom-variant touch-ui (&:where([data-touch], [data-touch] *));
+
+/* Small phones (under 640 px tall): a tighter title card. */
+@custom-variant compact (@media (max-height: 40rem));
+/* Short screens (a phone on its side): tighter header and title card.
+   Declared after compact, so where both apply, short wins. */
+@custom-variant short (@media (max-height: 30rem));
+
+/* ─── ASTRA design tokens ──────────────────────────────────────────────────────
+   Midnight only. Gold is used sparingly, for what's interactive or important.
+   Mirrors src/lib/constants.ts (the 3D palette).
+
+   Type: Montserrat everywhere, in five weights by role —
+     ExtraBold (800)  major headings: titles, names, the wordmark
+     Bold (700)       section headings
+     SemiBold (600)   navigation and buttons
+     Medium (500)     labels: eyebrows, name-plates, chart lettering
+     Regular (400)    body text
+   Both tokens point at it: --font-display marks headings, --font-sans the rest. */
+@theme {
+  --color-void: #03050c;
+  --color-midnight: #070c1d;
+  --color-navy: #0d1530;
+  --color-navy-lift: #16214a;
+
+  --color-antique-gold: #c39a4e;
+  --color-gold: #e2b866;
+  --color-warm-yellow: #f6d48a;
+  --color-champagne: #f3e3bd;
+
+  /* lavender and cream exist in the portfolio's palette with other values:
+     the 3D experience's are set on .astra-root (below), so both stay right. */
+  --color-dusty-blue: #7d90bf;
+
+
+  --ease-astra: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The /explore page: everything of the 3D experience lives inside .astra-root. */
+.astra-root {
+  --color-lavender: #9d93c4;
+  --color-cream: #f6efdd;
+  background: var(--color-midnight);
+  color: var(--color-cream);
+  overscroll-behavior: none;
+}
+/* While it's open, the page itself never scrolls, and the portfolio's paper
+   grain (a fixed layer over everything) stays off the 3D view. */
+html:has(.astra-root),
+body:has(.astra-root) {
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--color-midnight);
+}
+body:has(.astra-root)::after {
+  display: none;
+}
+
+/* Taps on controls act at once: no double-tap zoom, no 300 ms wait. */
+@layer base {
+  .astra-root :is(button, a, [role="switch"], [role="radio"]) {
+    touch-action: manipulation;
+  }
+}
+
+.astra-root ::selection {
+  background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+  color: var(--color-cream);
+}
+
+/* Component classes live in the components layer, so a utility written next
+   to one (`astra-kbd h-5`, `astra-eyebrow text-cream/50`, `touch-ui:hidden`)
+   overrides it, as written. */
+@layer components {
+  /* Destination names: an HTML layer over the canvas, positioned, scaled and
+     faded per frame (see DestinationLabels). Just the words, no container. */
+  .astra-label {
+    display: inline-grid;
+    white-space: nowrap;
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.26em;
+    /* Letter-spacing trails the last letter too: balance it so the name centres on its anchor. */
+    padding-left: 0.26em;
+    text-transform: uppercase;
+    color: var(--color-champagne);
+    /* A dark halo keeps the words legible over bright nebulae; a breath of gold is the only glow. */
+    text-shadow: 0 0 12px rgba(7, 12, 29, 0.9), 0 0 2px rgba(7, 12, 29, 0.9), 0 0 18px rgba(246, 212, 138, 0.16);
+    user-select: none;
+    /* Only opacity and colour animate: the transform is rewritten every frame. */
+    transition: opacity 0.45s var(--ease-astra), color 0.5s var(--ease-astra);
+  }
+  /* A world's landmark picked in the orbit panel. */
+  .astra-label--selected {
+    color: var(--color-warm-yellow);
+  }
+  /* The system's name from afar and the landmark's up close share one spot and crossfade. */
+  .astra-label > * {
+    grid-area: 1 / 1;
+    justify-self: center;
+    transition: opacity 0.6s var(--ease-astra);
+  }
+  .astra-label[data-far="true"] > [data-place],
+  .astra-label[data-far="false"] > [data-system] {
+    opacity: 0;
+  }
+
+  /* ─── Interface components ───────────────────────────────────────────────────
+     Shared by the 3D panels and the classic view. Gold marks what's interactive. */
+
+  .astra-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+
+  .astra-body {
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: color-mix(in srgb, var(--color-cream) 80%, transparent);
+  }
+
+  .astra-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 2.6rem;
+    padding: 0.55rem 1.15rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+    background: color-mix(in srgb, var(--color-gold) 12%, transparent);
+    color: var(--color-champagne);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: background-color 0.3s var(--ease-astra), border-color 0.3s var(--ease-astra), color 0.3s var(--ease-astra),
+      transform 0.3s var(--ease-astra);
+  }
+  .astra-button:hover {
+    background: color-mix(in srgb, var(--color-gold) 22%, transparent);
+    border-color: var(--color-gold);
+    color: var(--color-cream);
+  }
+  .astra-button:active {
+    transform: scale(0.98);
+  }
+  .astra-button--quiet {
+    border-color: color-mix(in srgb, var(--color-cream) 18%, transparent);
+    background: transparent;
+    color: color-mix(in srgb, var(--color-cream) 80%, transparent);
+  }
+
+  .astra-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-gold) 22%, transparent);
+    font-size: 0.78rem;
+    color: color-mix(in srgb, var(--color-cream) 85%, transparent);
+  }
+  .astra-chip--status {
+    padding: 0.1rem 0.55rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--color-warm-yellow);
+    border-color: color-mix(in srgb, var(--color-warm-yellow) 35%, transparent);
+  }
+
+  /* A selectable entry (journey star, skill category): lights up when chosen. */
+  .astra-entry {
+    display: block;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    border: 1px solid transparent;
+    transition: background-color 0.4s var(--ease-astra), border-color 0.4s var(--ease-astra);
+  }
+  button.astra-entry:hover,
+  .astra-entry:has(> button:hover) {
+    background: color-mix(in srgb, var(--color-navy-lift) 45%, transparent);
+  }
+  .astra-entry--selected {
+    background: color-mix(in srgb, var(--color-gold) 8%, transparent);
+    border-color: color-mix(in srgb, var(--color-gold) 30%, transparent);
+  }
+
+  /* A skill or social: a round "seal" with its mark, then the name. */
+  .astra-seal {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.8rem;
+    background: color-mix(in srgb, var(--color-navy-lift) 35%, transparent);
+  }
+  .astra-seal__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--color-gold) 35%, transparent);
+    color: var(--color-gold);
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-gold) 16%, transparent), transparent 70%);
+  }
+
+  .astra-row {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 0.25rem;
+    transition: background-color 0.3s var(--ease-astra);
+  }
+  a.astra-row:hover {
+    background: color-mix(in srgb, var(--color-navy-lift) 40%, transparent);
+  }
+
+  /* Volume sliders: gold, slim. */
+  .astra-range {
+    accent-color: var(--color-gold);
+    height: 1.25rem;
+    cursor: pointer;
+  }
+  .astra-range:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  /* Keyboard keys in hints and prompts. */
+  .astra-kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    padding: 0 0.4rem;
+    border-radius: 0.4rem;
+    border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+    border-bottom-width: 2px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--color-champagne);
+  }
+
+  /* The panel's glass: translucent navy, a gold hairline, and soft depth. */
+  .astra-glass {
+    background: linear-gradient(160deg, rgba(22, 33, 74, 0.84), rgba(7, 12, 29, 0.93));
+    border: 1px solid color-mix(in srgb, var(--color-gold) 22%, transparent);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(243, 227, 189, 0.06);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  }
+
+  .astra-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-gold) 35%, transparent) transparent;
+  }
+}
+
+/* Visible keyboard focus everywhere, in gold. */
+.astra-root :where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-warm-yellow);
+  outline-offset: 3px;
+}
+/* Headings that receive focus programmatically (a panel opening) don't need a ring. */
+.astra-root :where([tabindex="-1"]):focus {
+  outline: none;
+}
+
+@keyframes astra-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+}
+
+@layer components {
+  /* A soft expanding ring: the map's selected destination, the waypoint. */
+  @keyframes astra-ping {
+    0% {
+      transform: scale(0.85);
+      opacity: 0.9;
+    }
+    70%,
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
+    }
+  }
+  .astra-ping {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: astra-ping 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  /* The waypoint: a gold diamond on the destination, or an arrow at the screen edge. */
+  .astra-waypoint {
+    width: 0;
+    height: 0;
+  }
+  .astra-waypoint__mark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 16px;
+    height: 16px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border: 1.5px solid var(--color-warm-yellow);
+    box-shadow: 0 0 14px rgba(246, 212, 138, 0.55);
+  }
+  .astra-waypoint__mark::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 1px solid var(--color-warm-yellow);
+    animation: astra-ping 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .astra-waypoint__arrow {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-left: 15px solid var(--color-warm-yellow);
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    filter: drop-shadow(0 0 6px rgba(246, 212, 138, 0.7));
+  }
+  .astra-waypoint__label {
+    position: absolute;
+    left: 0;
+    top: 18px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-warm-yellow);
+    text-shadow: 0 0 10px rgba(7, 12, 29, 0.95), 0 0 2px rgba(7, 12, 29, 0.95);
+  }
+  .astra-waypoint[data-state="off"] .astra-waypoint__mark {
+    display: none;
+  }
+  .astra-waypoint[data-state="off"] .astra-waypoint__arrow {
+    display: block;
+  }
+
+  /* ─── Games I love (see GamesContent) ─────────────────────────────────────── */
+  .astra-game__art {
+    position: relative;
+    aspect-ratio: 460 / 215;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    background: var(--color-navy-lift);
+    box-shadow: 0 0 0 1px rgba(226, 184, 102, 0.22);
+    transition: box-shadow 0.4s var(--ease-astra);
+  }
+  .astra-game__noart {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    padding: 0.5rem;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-champagne);
+  }
+  /* Opened from its card in the universe. */
+  .astra-game--focus .astra-game__art {
+    box-shadow: 0 0 0 2px var(--color-warm-yellow), 0 0 18px rgba(246, 212, 138, 0.45);
+  }
+
+  /* ─── The celestial cursor (see CelestialCursor) ────────────────────────────
+     Its pieces sit on zero-size points (__at) moved every frame; everything
+     here reacts to the layer's data-state. */
+  .astra-cursor {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .astra-cursor[data-shown="true"] {
+    opacity: 1;
+  }
+  /* Over a text field the system's text cursor shows instead. */
+  .astra-cursor[data-shown="true"][data-state="text"] {
+    opacity: 0;
+  }
+  .astra-cursor__at {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    will-change: transform;
+  }
+  /* Each piece carries a faint dark hairline, so the cursor stays visible over
+     bright things too (a star, a nebula), not only over the night sky. */
+  .astra-cursor__star {
+    position: absolute;
+    left: -10px;
+    top: -10px;
+    width: 20px;
+    height: 20px;
+    color: var(--color-warm-yellow);
+    filter: drop-shadow(0 0 1.5px rgba(7, 12, 29, 0.9)) drop-shadow(0 0 4px rgba(246, 212, 138, 0.8));
+    transition: scale 0.25s var(--ease-astra), filter 0.25s var(--ease-astra);
+  }
+  .astra-cursor__orbit {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(226, 184, 102, 0.5);
+    box-shadow: 0 0 0 1px rgba(7, 12, 29, 0.3), inset 0 0 0 1px rgba(7, 12, 29, 0.3);
+    transition: scale 0.3s var(--ease-astra), border-color 0.3s var(--ease-astra);
+  }
+  .astra-cursor__spin {
+    position: absolute;
+    inset: -1px;
+    animation: astra-cursor-spin 9s linear infinite;
+  }
+  .astra-cursor__moon {
+    position: absolute;
+    left: 50%;
+    top: -1.5px;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: var(--color-champagne);
+    box-shadow: 0 0 4px rgba(246, 212, 138, 0.9);
+  }
+  .astra-cursor__marks {
+    position: absolute;
+    left: -7px;
+    top: -7px;
+    width: 40px;
+    height: 40px;
+    overflow: visible;
+    stroke: var(--color-warm-yellow);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 1px rgba(7, 12, 29, 0.9));
+    opacity: 0;
+    transition: opacity 0.25s var(--ease-astra);
+  }
+  .astra-cursor__trail {
+    position: absolute;
+    left: -1.5px;
+    top: -1.5px;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--color-warm-yellow);
+    box-shadow: 0 0 4px rgba(246, 212, 138, 0.8);
+    opacity: 0;
+    will-change: transform;
+  }
+  .astra-cursor__label {
+    position: absolute;
+    left: 24px;
+    top: 12px;
+    white-space: nowrap;
+    font-family: var(--font-sans);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-champagne);
+    text-shadow: 0 0 10px rgba(7, 12, 29, 0.95), 0 0 2px rgba(7, 12, 29, 0.95);
+    opacity: 0;
+    translate: 0 2px;
+    transition: opacity 0.2s ease, translate 0.2s ease, color 0.2s ease;
+  }
+  [data-flip="true"] > .astra-cursor__label {
+    left: auto;
+    right: 24px;
+  }
+  .astra-cursor__pulse {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-warm-yellow);
+    box-shadow: 0 0 10px rgba(246, 212, 138, 0.5);
+    opacity: 0;
+  }
+  /* Over a button or link: the orbit draws in around the star. */
+  .astra-cursor[data-state="button"] .astra-cursor__orbit {
+    scale: 0.72;
+    border-color: rgba(246, 212, 138, 0.8);
+  }
+  .astra-cursor[data-state="button"] .astra-cursor__star {
+    scale: 0.85;
+  }
+  /* Over a destination: the orbit opens out and brightens, and its name appears. */
+  .astra-cursor:is([data-state="destination"], [data-state="ready"]) .astra-cursor__orbit {
+    scale: 1.45;
+    border-color: rgba(246, 212, 138, 0.7);
+  }
+  .astra-cursor:is([data-state="destination"], [data-state="ready"]) .astra-cursor__star {
+    scale: 1.15;
+    filter: drop-shadow(0 0 1.5px rgba(7, 12, 29, 0.9)) drop-shadow(0 0 7px rgba(246, 212, 138, 0.95));
+  }
+  .astra-cursor:is([data-state="destination"], [data-state="ready"]) .astra-cursor__label {
+    opacity: 0.75;
+    translate: 0 0;
+  }
+  /* …close enough to open it: four marks frame it, and the label says what a click does. */
+  .astra-cursor[data-state="ready"] .astra-cursor__marks {
+    opacity: 1;
+  }
+  .astra-cursor[data-state="ready"] .astra-cursor__label {
+    opacity: 1;
+    color: var(--color-warm-yellow);
+  }
+  .astra-cursor[data-pressed="true"] .astra-cursor__star {
+    scale: 0.75;
+  }
+  /* A copy of the hover look, painted once (almost transparent) when the cursor
+     first appears, so the browser prepares its glows before the first real
+     hover; then removed. */
+  .astra-cursor__warm {
+    position: absolute;
+    left: 40px;
+    top: 40px;
+    display: none;
+    opacity: 0.01;
+  }
+  .astra-cursor[data-warmed="warming"] .astra-cursor__warm {
+    display: block;
+  }
+  .astra-cursor__warm .astra-cursor__star {
+    scale: 1.15;
+    filter: drop-shadow(0 0 1.5px rgba(7, 12, 29, 0.9)) drop-shadow(0 0 7px rgba(246, 212, 138, 0.95));
+  }
+  .astra-cursor__warm .astra-cursor__orbit {
+    scale: 1.45;
+  }
+  .astra-cursor__warm .astra-cursor__label {
+    opacity: 1;
+    translate: 0 0;
+    color: var(--color-warm-yellow);
+  }
+  /* Reduced motion: a still orbit. (No trail, smoothing or expanding pulse either; see CelestialCursor.)
+     Removed outright: the global rule below shortens animations, which would make a spin flicker. */
+  .astra-cursor[data-still="true"] .astra-cursor__spin {
+    animation: none;
+  }
+}
+
+@keyframes astra-cursor-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* While the celestial cursor is shown, the system's is hidden — except the
+   text cursor over text fields. Unlayered, so no utility (`cursor-pointer`)
+   can bring the system pointer back on top of it. */
+html[data-cursor="celestial"] .astra-root,
+html[data-cursor="celestial"] .astra-root * {
+  cursor: none;
+}
+html[data-cursor="celestial"] .astra-root :is(input:not([type]), input[type="text"], input[type="email"], input[type="search"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"], textarea, [contenteditable="true"]) {
+  cursor: text;
+}
+
+/* Reduced motion: the device's setting, unless the visitor chose otherwise in
+   the pause menu (<html data-motion="reduce" | "full">, see useReducedMotionSync). */
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-motion="full"]) .astra-root *,
+  html:not([data-motion="full"]) .astra-root *::before,
+  html:not([data-motion="full"]) .astra-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+html[data-motion="reduce"] .astra-root *,
+html[data-motion="reduce"] .astra-root *::before,
+html[data-motion="reduce"] .astra-root *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}

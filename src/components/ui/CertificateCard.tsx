@@ -3,6 +3,7 @@ import { DrawFrame } from "@/components/celestial/Drawn";
 import { Corners, Sparkle, SunBurst, roman } from "@/components/celestial/Ornaments";
 import FadeIn from "@/components/ui/FadeIn";
 import { ArrowUpRight } from "@/components/ui/Icons";
+import { certificatesCopy } from "@/data/certificates";
 import type { Certificate } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -113,8 +114,8 @@ export function CertificateArchiveEmpty({ className }: { className?: string }) {
       </ul>
       <div className="mt-10 flex flex-col items-center text-center">
         <SunBurst size={52} spin className="text-bronze" />
-        <p className="display mt-3 text-3xl italic">None yet</p>
-        <p className="mt-2 max-w-sm text-mute">They&apos;ll be listed here as I complete them.</p>
+        <p className="display mt-3 text-3xl italic">{certificatesCopy.emptyTitle}</p>
+        <p className="mt-2 max-w-sm text-mute">{certificatesCopy.emptyBody}</p>
       </div>
     </div>
   );

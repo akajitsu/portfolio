@@ -40,6 +40,8 @@ export const profile = {
   },
 
   email: "rekillers4@gmail.com",
+  /** The invitation in the Contact section (on the site and in the 3D universe). */
+  contactNote: "Have an interesting project in mind? Let's build something.",
 
   // About section ────────────────────────────────────────────────────────────
   about:

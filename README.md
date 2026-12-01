@@ -8,6 +8,22 @@ Next.js 15 · React 19 · TypeScript · Tailwind CSS 4 · Motion 12
 
 Deploys to Vercel with no extra configuration.
 
+## Two ways in: the pages and the universe
+
+- **`/`** and the other pages (`/about`, `/projects`, `/Certificates`,
+  `/socials`): the portfolio itself. They live in `src/app/(site)/` — the
+  bracketed folder is a route group, so it never appears in a URL — and
+  share the navbar, footer and starfield through `(site)/layout.tsx`.
+- **`/explore`**: the same portfolio as a 3D universe to fly through
+  (three.js via React Three Fiber). Its code is in `src/explore/`; its page is
+  `src/app/explore/page.tsx`. The 3D libraries load only on that page.
+
+Both read the same content from `src/data/` — edit a project, your profile
+or your journey there and both update. The only 3D-specific settings are
+visual (how each project's planet looks: `src/explore/data/projects.ts`).
+"Explore the universe" is in the navbar and the hero; inside the universe,
+the gold star at the top left goes back to the portfolio.
+
 ## Updating content — no component edits needed
 
 All content lives in `src/data/`. Components only read from these files.

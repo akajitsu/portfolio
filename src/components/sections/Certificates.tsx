@@ -3,7 +3,7 @@ import CertificateCard, { CertificateArchiveEmpty } from "@/components/ui/Certif
 import FadeIn from "@/components/ui/FadeIn";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { ArrowRight } from "@/components/ui/Icons";
-import { certificates } from "@/data/certificates";
+import { certificates, certificatesCopy } from "@/data/certificates";
 
 /** Home-page archive of certificates, training and completed courses. */
 export default function Certificates() {
@@ -16,7 +16,7 @@ export default function Certificates() {
         index={2}
         eyebrow="Archive"
         title="Certificates"
-        description="Courses and certifications I have completed."
+        description={certificatesCopy.description}
         aside={
           certificates.length > 0 ? (
             <Link href="/Certificates" className="link-gold group inline-flex items-center gap-1.5 text-sm text-mute transition-colors hover:text-accent">

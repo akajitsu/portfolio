@@ -75,6 +75,9 @@ export default function Hero() {
             <Button href="#work" icon={<ArrowDown size={16} />}>
               Explore my work
             </Button>
+            <Button href="/explore" variant="secondary" icon={<EightStar size={15} />}>
+              Explore the universe
+            </Button>
             <Button href="#about" variant="secondary">
               About me
             </Button>

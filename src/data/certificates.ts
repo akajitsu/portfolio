@@ -16,3 +16,10 @@ import type { Certificate } from "@/types";
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const certificates: Certificate[] = [];
+
+/** How the section introduces itself, and what it says while the list is empty (on the site and in the 3D universe). */
+export const certificatesCopy = {
+  description: "Courses and certifications I have completed.",
+  emptyTitle: "None yet",
+  emptyBody: "They'll be listed here as I complete them.",
+};
