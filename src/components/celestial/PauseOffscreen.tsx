@@ -6,6 +6,23 @@ import { useEffect } from "react";
 const lifted = new WeakSet<Element>();
 /** Web Animations this component paused (so only those are resumed). */
 const pausedByUs = new WeakSet<Animation>();
+/** The copies made by liftLoops, so they can be stopped once their element leaves the page. */
+const copies = new Set<Animation>();
+
+/**
+ * Stops the copies whose element is no longer on the page (after navigating
+ * to another page). An endless Web Animation keeps running, and keeps its
+ * element alive, even once the element is removed: without this, every visit
+ * to a page would leave all of that page behind in memory.
+ */
+function releaseDetached() {
+  for (const a of copies) {
+    const el = (a.effect as KeyframeEffect | null)?.target;
+    if (el && el.isConnected) continue;
+    a.cancel();
+    copies.delete(a);
+  }
+}
 
 /**
  * Re-creates every looping CSS animation as an identical Web Animation.
@@ -23,6 +40,7 @@ const pausedByUs = new WeakSet<Animation>();
  * one must not undo, say, a finished entrance on the same element).
  */
 function liftLoops() {
+  releaseDetached();
   for (const a of document.getAnimations()) {
     if (!(a instanceof CSSAnimation)) continue;
     const effect = a.effect as KeyframeEffect | null;
@@ -50,6 +68,7 @@ function liftLoops() {
       pausedByUs.add(copy);
     }
     lifted.add(el);
+    copies.add(copy);
   }
 }
 
@@ -107,6 +126,8 @@ export default function PauseOffscreen() {
       window.clearInterval(later);
       io.disconnect();
       els.forEach((el) => setOffscreen(el, false));
+      // The page that's going: once it has left the DOM, stop its endless copies.
+      window.setTimeout(releaseDetached, 0);
     };
   }, [pathname]);
 

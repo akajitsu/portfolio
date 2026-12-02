@@ -39,8 +39,10 @@ const SOFTWARE_WARMUP_TIMEOUT_MS = 30000;
  * object is drawn. three.js otherwise compiles lazily: a landmark coming into
  * view for the first time, or a constellation lighting up on discovery,
  * would stall that frame while its shader compiles (a visible hitch on
- * phones). This covers every object, hidden ones included, and uses the
- * browser's parallel shader compilation where available.
+ * phones). This covers every object that's visible at the time (three.js
+ * skips hidden ones; anything hidden that shares a shader with a visible
+ * object is covered by it), and uses the browser's parallel shader
+ * compilation where available.
  *
  * Shaders are compiled for an off-screen target (see offscreenTarget), as
  * the scene is drawn off-screen first, into the post-processing composer.

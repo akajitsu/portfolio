@@ -38,6 +38,7 @@ export default function ExplorationHUD() {
             </div>
             <button
               type="button"
+              data-focus-return="map"
               onClick={() => setMapOpen(true)}
               className="astra-glass flex items-center gap-2 rounded-full py-2 pl-3 pr-3.5 text-[0.62rem] uppercase tracking-[0.25em] text-cream/80 transition-colors hover:text-cream touch-ui:grid touch-ui:h-11 touch-ui:w-11 touch-ui:place-items-center touch-ui:p-0"
             >
@@ -48,6 +49,7 @@ export default function ExplorationHUD() {
             {!travelling && (
               <button
                 type="button"
+                data-focus-return="pause"
                 onClick={() => setPaused(true)}
                 className="astra-glass flex items-center gap-2 rounded-full py-2 pl-3 pr-2.5 text-cream/80 transition-colors hover:text-cream touch-ui:grid touch-ui:h-11 touch-ui:w-11 touch-ui:place-items-center touch-ui:p-0"
               >

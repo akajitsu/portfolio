@@ -2,3 +2,6 @@ node_modules
 .next
 .next-verify
 *.tsbuildinfo
+
+# Browser test screenshots
+/tests/e2e/output/
