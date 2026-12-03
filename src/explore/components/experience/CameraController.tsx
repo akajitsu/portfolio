@@ -369,17 +369,18 @@ export default function CameraController() {
     }
 
     const s = useWorld.getState();
-    const flying = s.phase === "exploring" && !s.panel && !s.orbit && !s.reducedMotion;
-    // Cruising between systems widens the view a little more; a fast-travel jump stretches it.
+    // (A fast-travel jump frames like the arrival: only hyperspace widens the view.)
+    const flying = s.phase === "exploring" && !s.panel && !s.orbit && !s.reducedMotion && !s.travel?.jump;
+    // Cruising between systems widens the view a little more.
     const cruising = THREE.MathUtils.smoothstep(Math.abs(ship.speed), SHIP.maxSpeed * 1.2, SHIP.maxSpeed * 3);
     // Boosting widens the view as the ship actually gathers speed (and not while held still, e.g. at the world's edge).
     const boostView = ship.boosting ? clamp((Math.abs(ship.speed) - SHIP.maxSpeed) / (SHIP.boostMaxSpeed - SHIP.maxSpeed), 0, 1) : 0;
     const fovTarget =
-      (flying ? BASE_FOV + boostView * 7 + Math.min(speedN, 1) * 1.5 + cruising * 5 + director.warp * 30 : BASE_FOV) +
+      (flying ? BASE_FOV + boostView * 7 + Math.min(speedN, 1) * 1.5 + cruising * 5 : BASE_FOV) +
       (s.reducedMotion ? 0 : hyper * 26);
     if (Math.abs(camera.fov - fovTarget) > 0.01) {
-      // Jumps and hyperspace track the stretch closely; everything else eases.
-      camera.fov += (fovTarget - camera.fov) * (director.warp > 0 || hyper > 0.001 ? 1 : ease(2.5, dt));
+      // Hyperspace tracks the stretch closely; everything else eases.
+      camera.fov += (fovTarget - camera.fov) * (hyper > 0.001 ? 1 : ease(2.5, dt));
       camera.updateProjectionMatrix();
     }
   });

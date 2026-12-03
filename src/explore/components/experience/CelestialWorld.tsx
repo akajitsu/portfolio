@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import Asteroids from "@/explore/components/experience/Asteroids";
 import DebugStats from "@/explore/components/experience/DebugStats";
@@ -25,6 +25,7 @@ import QualityGovernor from "@/explore/components/experience/QualityGovernor";
 import { RegionAmbience, RegionGroup, RegionSuns } from "@/explore/components/experience/Regions";
 import ShaderWarmup, { finishGpuWork, warmUpShaders } from "@/explore/components/experience/ShaderWarmup";
 import Autopilot from "@/explore/components/experience/ship/Autopilot";
+import HyperspaceJump from "@/explore/components/experience/ship/HyperspaceJump";
 import { WaypointLayer, WaypointProjector, type WaypointRefs } from "@/explore/components/navigation/Waypoint";
 import ProximityTracker from "@/explore/components/experience/ship/ProximityTracker";
 import Spaceship from "@/explore/components/experience/ship/Spaceship";
@@ -35,6 +36,7 @@ import WorldClock from "@/explore/components/experience/WorldClock";
 import WorldEnvironment from "@/explore/components/experience/WorldEnvironment";
 import Worlds from "@/explore/components/experience/Worlds";
 import { destinationById } from "@/explore/data/destinations";
+import { director } from "@/explore/lib/director";
 import { prepareBaking } from "@/explore/lib/planetBake";
 import { QUALITY_PRESETS } from "@/explore/lib/quality";
 import { useWorld } from "@/explore/store/world";
@@ -82,52 +84,57 @@ export default function CelestialWorld({ onReady, onContextLost }: { onReady?: (
         <WorldEnvironment />
         <RegionAmbience />
 
-        <Sky />
-        <StarChart />
-        <StarField />
-        <Asteroids count={preset.asteroids} />
-        <RegionSuns />
-        <DistantSystems />
+        {/* Not drawn deep in a fast-travel jump's tunnel. */}
+        <HiddenInHyperspace>
+          <Sky />
+          <StarChart />
+          <StarField />
+          <Asteroids count={preset.asteroids} />
+          <RegionSuns />
+          <DistantSystems />
 
-        {/* Five star systems; each is drawn only while the camera is near it. */}
-        <RegionGroup region="origin">
-          <WelcomeStar destination={destinationById.welcome} />
-          <GameGallery />
-          <RegionNebula region="origin" />
-          <AsteroidBelt region="origin" />
-        </RegionGroup>
-        <RegionGroup region="nebula">
-          <ProjectsPlanet destination={destinationById.projects} />
-          <RegionNebula region="nebula" />
-          <AsteroidBelt region="nebula" />
-        </RegionGroup>
-        <RegionGroup region="frontier">
-          <ExperienceConstellation destination={destinationById.experience} />
-          <RegionNebula region="frontier" />
-          <AsteroidBelt region="frontier" />
-        </RegionGroup>
-        <RegionGroup region="knowledge">
-          <KnowledgeNebula destination={destinationById.knowledge} />
-          <RegionNebula region="knowledge" />
-        </RegionGroup>
-        <RegionGroup region="outer">
-          <FinalGateway destination={destinationById.contact} />
-          <RegionNebula region="outer" />
-          <AsteroidBelt region="outer" />
-        </RegionGroup>
+          {/* Five star systems; each is drawn only while the camera is near it. */}
+          <RegionGroup region="origin">
+            <WelcomeStar destination={destinationById.welcome} />
+            <GameGallery />
+            <RegionNebula region="origin" />
+            <AsteroidBelt region="origin" />
+          </RegionGroup>
+          <RegionGroup region="nebula">
+            <ProjectsPlanet destination={destinationById.projects} />
+            <RegionNebula region="nebula" />
+            <AsteroidBelt region="nebula" />
+          </RegionGroup>
+          <RegionGroup region="frontier">
+            <ExperienceConstellation destination={destinationById.experience} />
+            <RegionNebula region="frontier" />
+            <AsteroidBelt region="frontier" />
+          </RegionGroup>
+          <RegionGroup region="knowledge">
+            <KnowledgeNebula destination={destinationById.knowledge} />
+            <RegionNebula region="knowledge" />
+          </RegionGroup>
+          <RegionGroup region="outer">
+            <FinalGateway destination={destinationById.contact} />
+            <RegionNebula region="outer" />
+            <AsteroidBelt region="outer" />
+          </RegionGroup>
 
-        {/* Order matters: frame callbacks run in mount order. Landmarks update
-            their colliders → the ship flies → proximity → camera → labels.
-            ArrivalSequence must come after Spaceship: both place the ship on
-            their first render, and the intro's placement has to win. */}
-        <DiscoveryEffects />
-        <Discoveries />
-        <Worlds />
+          {/* Order matters: frame callbacks run in mount order. Landmarks update
+              their colliders → the ship flies → proximity → camera → labels.
+              ArrivalSequence must come after Spaceship: both place the ship on
+              their first render, and the intro's placement has to win. */}
+          <DiscoveryEffects />
+          <Discoveries />
+          <Worlds />
+        </HiddenInHyperspace>
 
         <Spaceship />
         <ArrivalSequence />
+        <HyperspaceJump />
         <Hyperspace />
-        <SpeedLines />        <Autopilot />
+        <SpeedLines />
+        <Autopilot />
         <ProximityTracker />
         <CameraController />
         <LabelProjector refs={labelRefs} />
@@ -146,6 +153,20 @@ export default function CelestialWorld({ onReady, onContextLost }: { onReady?: (
       <WaypointLayer refs={waypointRefs} />
     </div>
   );
+}
+
+/**
+ * Everything but the ship: not drawn at all while deep in a fast-travel
+ * jump's tunnel, where none of it would show — and where anything near the
+ * ship would otherwise poke through the tunnel or block its streaks of light.
+ */
+function HiddenInHyperspace({ children }: { children: ReactNode }) {
+  const group = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = group.current;
+    if (g && g.visible === director.worldHidden) g.visible = !director.worldHidden;
+  });
+  return <group ref={group}>{children}</group>;
 }
 
 /**

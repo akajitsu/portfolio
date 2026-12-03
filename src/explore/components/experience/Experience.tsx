@@ -7,7 +7,7 @@ import ControlsHint from "@/explore/components/interface/ControlsHint";
 import DiscoveryToast from "@/explore/components/interface/DiscoveryToast";
 import InteractionPrompt from "@/explore/components/interface/InteractionPrompt";
 import ArrivalSkip from "@/explore/components/interface/ArrivalSkip";
-import { FindToast, RegionBanner, WarpFlash } from "@/explore/components/interface/JourneyNotices";
+import { FindToast, RegionBanner } from "@/explore/components/interface/JourneyNotices";
 import OrbitPanel from "@/explore/components/interface/OrbitPanel";
 import PauseMenu from "@/explore/components/interface/PauseMenu";
 import SlowDeviceNotice from "@/explore/components/interface/SlowDeviceNotice";
@@ -120,7 +120,6 @@ export default function Experience({ resume }: { resume: ResumeInfo }) {
       <SlowDeviceNotice />
       <PanelHost resume={resume} />
       <OrbitPanel />
-      <WarpFlash />
       <UniverseMap />
       <PauseMenu />
       <LoadingSky worldReady={ready} />

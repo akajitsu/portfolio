@@ -6,10 +6,15 @@
 //   sfx bus    the engine's hum (follows throttle and boost) and short chimes
 //              for prompts, panels, discoveries, the map and the autopilot
 //
-// Nothing is created until the visitor turns sound on: the AudioContext is
-// only ever made inside a click or key press (browsers require that, and it
-// means sound can never start by itself). Turning sound off fades out and
-// suspends the context so it costs nothing.
+// Sound is on unless the visitor turns it off, and starts as the universe
+// opens — as soon as the browser allows: at once when arriving from the
+// portfolio (the click on its Explore link starts the audio, see
+// lib/sharedAudio.ts), otherwise at the first click or key press. It plays
+// only while the universe is on screen: leaving for the portfolio's own
+// pages, hiding the tab or turning it off fades it out and suspends the
+// context, so it costs nothing.
+
+import { getAudioContext, hasAudioContext, setAudioInUse } from "@/lib/sharedAudio";
 
 export type Sfx = "prompt" | "open" | "close" | "discover" | "travel" | "arrive" | "map" | "click";
 
@@ -33,45 +38,85 @@ class AudioEngine {
   private engine: Engine | null = null;
   private ambient: { stop: () => void } | null = null;
   private suspendTimer = 0;
+  /** The visitor's setting. */
   private enabled = false;
+  /** The universe is on screen (false once it's left for the portfolio's own pages). */
+  private present = false;
+  /** The tab is in the background. */
+  private hidden = false;
   private music = 0.5;
   private sfx = 0.7;
+  private listeners = new Set<() => void>();
   /** What played recently (inspected by automated checks). */
   readonly log: string[] = [];
 
-  /** "none" until sound has been turned on at least once. */
+  /** "none" until the audio has been started at least once. */
   get state(): AudioContextState | "none" {
     return this.ctx?.state ?? "none";
   }
   get isEnabled() {
     return this.enabled;
   }
+  /** Sound is on, but the browser is holding it back until a click or key press. */
+  get waitingForGesture() {
+    return this.audible && this.ctx?.state !== "running";
+  }
+  private get audible() {
+    return this.enabled && this.present && !this.hidden;
+  }
 
-  /** Create or wake the audio context. Only call this from a click or key press. */
-  unlock() {
-    if (typeof window === "undefined" || !("AudioContext" in window)) return;
-    if (!this.ctx) this.build();
-    if (this.enabled) this.setEnabled(true);
+  /** Told whenever whether sound is playing (or waiting to) changes. */
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  private notify() {
+    for (const l of this.listeners) l();
+  }
+
+  /**
+   * Starts the sound, if it should be playing. From a click or key press it
+   * always can. Otherwise only where the browser will allow it — this page
+   * has been clicked (arriving from the portfolio), or that click already
+   * started the audio — so it never asks in vain (which browsers complain
+   * about); it then waits for the first click or key press instead.
+   */
+  start(fromGesture = false) {
+    if (!this.audible || typeof window === "undefined") return;
+    if (!this.ctx) {
+      const activated = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive;
+      if (!fromGesture && !hasAudioContext() && activated === false) {
+        this.notify();
+        return;
+      }
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      this.build(ctx);
+    }
+    this.apply();
   }
 
   setEnabled(on: boolean) {
+    if (on === this.enabled) return;
     this.enabled = on;
-    const ctx = this.ctx;
-    if (!ctx) return; // turned on before any gesture: starts at unlock()
-    window.clearTimeout(this.suspendTimer);
-    this.master.gain.cancelScheduledValues(ctx.currentTime);
-    this.master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.25);
-    if (on) {
-      void ctx.resume();
-      this.startEngine();
-      this.startAmbient();
-    } else {
-      this.suspendTimer = window.setTimeout(() => {
-        if (this.enabled) return;
-        this.stopAmbient();
-        void ctx.suspend();
-      }, 1400);
-    }
+    this.apply();
+  }
+
+  /** The universe opened (true) or was left for the portfolio's own pages (false). */
+  setPresent(on: boolean) {
+    if (on === this.present) return;
+    this.present = on;
+    setAudioInUse(on);
+    this.apply();
+  }
+
+  /** Quiet while the tab is hidden; back when it returns (if sound is on). */
+  setHidden(hidden: boolean) {
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    this.apply();
   }
 
   setVolumes(music: number, sfx: number) {
@@ -82,16 +127,46 @@ class AudioEngine {
     this.sfxBus.gain.setTargetAtTime(sfx * 0.9, this.ctx.currentTime, 0.1);
   }
 
-  /** Quiet while the tab is hidden; back when it returns (only if sound is on). */
-  setHidden(hidden: boolean) {
-    if (!this.ctx || !this.enabled) return;
-    if (hidden) void this.ctx.suspend();
-    else void this.ctx.resume();
+  /** Brings the sound in line with the setting, the page and the tab. */
+  private apply() {
+    const ctx = this.ctx;
+    if (!ctx) {
+      this.notify();
+      return;
+    }
+    window.clearTimeout(this.suspendTimer);
+    const t = ctx.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    if (this.audible) {
+      this.master.gain.setTargetAtTime(1, t, 0.25);
+      // The music starts once the context is really running (see build): while
+      // the browser holds it back, time stands still and its chords would pile up.
+      if (ctx.state === "running") this.startSound();
+      else void ctx.resume().catch(() => {});
+    } else {
+      // Turned off: a gentle fade. Leaving the universe or hiding the tab: a quick one.
+      const quick = !this.present || this.hidden;
+      this.master.gain.setTargetAtTime(0, t, quick ? 0.05 : 0.25);
+      this.suspendTimer = window.setTimeout(
+        () => {
+          if (this.audible) return;
+          this.stopAmbient();
+          void ctx.suspend().catch(() => {});
+        },
+        quick ? 320 : 1400,
+      );
+    }
+    this.notify();
+  }
+
+  private startSound() {
+    this.startEngine();
+    this.startAmbient();
   }
 
   play(name: Sfx) {
     const ctx = this.ctx;
-    if (!this.enabled || !ctx || ctx.state !== "running") return;
+    if (!this.audible || !ctx || ctx.state !== "running") return;
     this.log.push(name);
     if (this.log.length > 40) this.log.shift();
     const t = ctx.currentTime + 0.01;
@@ -132,7 +207,7 @@ class AudioEngine {
   updateEngine(thrust: number, speed: number, boost: number, active: boolean) {
     const e = this.engine;
     const ctx = this.ctx;
-    if (!e || !ctx || !this.enabled) return;
+    if (!e || !ctx || !this.audible) return;
     const t = ctx.currentTime;
     e.gain.gain.setTargetAtTime(active ? 0.016 + thrust * 0.05 : 0, t, 0.2);
     e.filter.frequency.setTargetAtTime(150 + speed * 380, t, 0.2);
@@ -145,9 +220,15 @@ class AudioEngine {
 
   // ─── Graph ─────────────────────────────────────────────────────────────────
 
-  private build() {
-    const ctx = new AudioContext();
+  private build(ctx: AudioContext) {
     this.ctx = ctx;
+    ctx.addEventListener("statechange", () => {
+      if (ctx.state === "running" && this.audible) {
+        this.master.gain.setTargetAtTime(1, ctx.currentTime, 0.25);
+        this.startSound();
+      }
+      this.notify();
+    });
 
     // A gentle compressor keeps chimes from ever spiking.
     const limiter = ctx.createDynamicsCompressor();

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { arrivalControls } from "@/explore/lib/director";
+import { arrivalControls, jumpControls } from "@/explore/lib/director";
 import { useWorld } from "@/explore/store/world";
 
 const FLIGHT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
@@ -33,6 +33,18 @@ export function useInteractionKeys() {
         if (e.key === "Escape" || e.key === "Enter" || e.code === "Space") {
           e.preventDefault();
           arrivalControls.skip();
+        }
+        return;
+      }
+
+      // A fast-travel jump plays through the same way (nothing else: no
+      // flying, map or pause until it lands). Enter and Space keep their job
+      // on a focused button — the one that started the jump, for a start.
+      if (s.travel?.jump) {
+        const onControl = !!t && /^(BUTTON|A|SUMMARY|INPUT)$/.test(t.tagName);
+        if (e.key === "Escape" || ((e.key === "Enter" || e.code === "Space") && !onControl)) {
+          e.preventDefault();
+          jumpControls.skip();
         }
         return;
       }

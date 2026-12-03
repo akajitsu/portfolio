@@ -19,18 +19,14 @@ import { useWorld } from "@/explore/store/world";
  * banking, engine glow, exhaust and the wings' boost sweep all follow from
  * the speed and turn rate written here.
  *
- * Fast travel (`travel.jump`, for systems already visited) skips the flight:
- * a short lunge into a flash of light, out of which the ship arrives.
+ * Fast travel (`travel.jump`, for systems already visited) isn't flown here:
+ * HyperspaceJump plays it, a short hyperspace cutscene.
  *
  * Choosing somewhere else mid-trip re-plans from where the ship is. Any
  * flight key cancels (see useInteractionKeys): the ship keeps its momentum and
  * the controls are yours. Reduced motion: no flight — the ship is simply
  * placed at the destination and the camera cuts to it.
  */
-/** Fast travel: seconds into the flash, and back out of it at the destination. */
-const JUMP_IN = 0.6;
-const JUMP_OUT = 1.1;
-
 export default function Autopilot() {
   const travel = useWorld((s) => s.travel);
   const tween = useRef<gsap.core.Animation | null>(null);
@@ -38,6 +34,12 @@ export default function Autopilot() {
   const last = useRef({ x: 0, z: 0, y: 0, heading: 0, time: 0 });
 
   useEffect(() => {
+    // A jump (perhaps chosen mid-flight): HyperspaceJump takes the ship from here.
+    if (travel?.jump) {
+      tween.current?.kill();
+      tween.current = null;
+      return;
+    }
     if (!travel) {
       // Cancelled mid-trip: hand the ship back with its momentum.
       if (tween.current) {
@@ -49,7 +51,6 @@ export default function Autopilot() {
         ship.yawRate = 0;
         shipOverride.active = false;
         shipOverride.thrust = 0;
-        if (director.warp > 0) gsap.to(director, { warp: 0, duration: 0.4, overwrite: "auto" });
       }
       return;
     }
@@ -77,45 +78,6 @@ export default function Autopilot() {
       shipOverride.altitude = 0;
       director.snapFollow = true;
       land();
-      return;
-    }
-
-    // Fast travel: the engines spool up and the view stretches into a flash
-    // of light; the ship comes out of it at the destination.
-    if (travel.jump) {
-      shipOverride.active = true;
-      const fx = { lunge: 0 };
-      const start = { x: ship.x, z: ship.z };
-      const tl = gsap.timeline();
-      tl.to(director, { warp: 1, duration: JUMP_IN, ease: "power2.in", overwrite: "auto" }, 0);
-      tl.to(
-        fx,
-        {
-          lunge: 1,
-          duration: JUMP_IN,
-          ease: "power3.in",
-          onUpdate: () => {
-            // A short lunge along the nose as the jump begins.
-            ship.x = start.x + forwardX(ship.heading) * fx.lunge * 14;
-            ship.z = start.z + forwardZ(ship.heading) * fx.lunge * 14;
-            ship.speed = 12 + fx.lunge * 60;
-            ship.boosting = true;
-            shipOverride.thrust = 1;
-          },
-        },
-        0,
-      );
-      tl.call(
-        () => {
-          shipOverride.altitude = 0;
-          director.snapFollow = true;
-          land();
-        },
-        undefined,
-        JUMP_IN,
-      );
-      tl.to(director, { warp: 0, duration: JUMP_OUT, ease: "power2.out" }, JUMP_IN);
-      tween.current = tl;
       return;
     }
 

@@ -298,12 +298,16 @@ if (want(3)) {
   const attr2 = await page.evaluate(() => document.documentElement.dataset.motion ?? "(none)");
   check("…and off again: back to following the device", !s.reduced && s.pref === "system" && attr2 === "(none)", `pref ${s.pref}, data-motion ${attr2}`);
 
-  // Sound lives here too.
-  await dialog.getByRole("switch", { name: "Sound" }).click();
+  // Sound lives here too (on from the start): off, then on again.
+  const soundSwitch = dialog.getByRole("switch", { name: "Sound" });
+  const wasOn = (await soundSwitch.getAttribute("aria-checked")) === "true";
+  await soundSwitch.click();
+  await page.waitForTimeout(1800);
+  const offState = await page.evaluate(() => window.__astra.audio.state);
+  await soundSwitch.click();
   await page.waitForTimeout(600);
-  const audioState = await page.evaluate(() => window.__astra.audio.state);
-  check("sound switch in the pause menu works", audioState === "running", `context ${audioState}`);
-  await dialog.getByRole("switch", { name: "Sound" }).click();
+  const onState = await page.evaluate(() => window.__astra.audio.state);
+  check("sound switch in the pause menu works (on from the start, off, on)", wasOn && offState !== "running" && onState === "running", `${wasOn ? "on" : "off"} → ${offState} → ${onState}`);
 
   // Remembered on the next visit (no ?quality, so the saved choice applies).
   await dialog.locator("label", { hasText: /^Medium$/ }).click();

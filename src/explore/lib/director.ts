@@ -19,12 +19,17 @@ export const director = {
   focusBlend: 0,
   /** Set to cut the follow camera straight to the ship (no easing this frame). */
   snapFollow: false,
-  /** 0…1: a fast-travel jump in progress (widens the view; the flash peaks at 1). */
-  warp: 0,
   /** 0 = following the ship, 1 = in close orbit around a world. */
   orbitBlend: 0,
-  /** The hyperspace arrival, each 0…1 (see ArrivalSequence and Hyperspace). */
+  /**
+   * Deep in a fast-travel jump's tunnel, where none of the universe would
+   * show: it isn't drawn at all (see HyperspaceJump).
+   */
+  worldHidden: false,
+  /** The hyperspace arrival and fast travel's jump, each 0…1 (see ArrivalSequence, HyperspaceJump and Hyperspace). */
   hyperspace: {
+    /** 0 = the tunnel at its usual distance; 1 = closed in tight around the ship, hiding everything near it too (a jump leaving a system). */
+    near: 0,
     /** Speed through hyperspace: stretches the stars, widens the view. */
     speed: 0,
     /** The dark tunnel hiding the universe (1) until the ship drops out of it (0). */
@@ -41,3 +46,6 @@ export const director = {
  * keyboard can finish it at once.
  */
 export const arrivalControls = { skip: () => {} };
+
+/** Set by fast travel's jump, so the status bar's Skip and the keyboard can hurry it along. */
+export const jumpControls = { skip: () => {} };

@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import RayStarGlyph from "@/explore/components/interface/RayStarGlyph";
 import { countByKind, discoveryById, DISCOVERY_LABEL } from "@/explore/data/discoveries";
 import { regionById, regionKicker } from "@/explore/data/regions";
-import { director } from "@/explore/lib/director";
 import { EASE } from "@/explore/lib/motion";
 import { useWorld } from "@/explore/store/world";
 import type { RegionId } from "@/explore/types/world";
@@ -17,21 +16,36 @@ const FIND_MS = 4200;
  * "Region 02 · Project Nebula" — announced briefly, in small spaced capitals,
  * each time the ship crosses into a star system while exploring (not during
  * the arrival, not while a panel or the map is open). Screen readers hear it too.
+ * A fast-travel jump announces where it lands, not the space it crosses.
  */
 export function RegionBanner() {
   const region = useWorld((s) => s.region);
   const active = useWorld((s) => s.phase === "exploring" && !s.panel && !s.mapOpen);
+  const jumping = useWorld((s) => !!s.travel?.jump);
   const [shown, setShown] = useState<RegionId | null>(null);
   const last = useRef<RegionId | null>(null);
+  const jumped = useRef(false);
 
   useEffect(() => {
     if (region === last.current) return;
     last.current = region;
-    if (!region || !active) return;
+    if (!region || !active || jumping) return;
     setShown(region);
     // Only a change of region announces; opening a panel just hides it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region]);
+
+  useEffect(() => {
+    if (jumping) {
+      jumped.current = true;
+      setShown(null);
+    } else if (jumped.current) {
+      jumped.current = false;
+      const here = useWorld.getState().region;
+      if (here && active) setShown(here);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jumping]);
 
   // Each announcement fades on its own clock — leaving the system before it's
   // over (easy at boost speed) mustn't leave it on screen.
@@ -127,39 +141,3 @@ export function FindToast() {
   );
 }
 
-/**
- * The flash of a fast-travel jump: a golden-white bloom that peaks as the
- * ship leaves and fades as it arrives. Follows director.warp every frame
- * (written directly; nothing re-renders).
- */
-export function WarpFlash() {
-  const el = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let raf = 0;
-    let last = -1;
-    const tick = () => {
-      const w = director.warp;
-      const o = Math.round(Math.pow(Math.max(0, (w - 0.35) / 0.65), 1.6) * 100) / 100;
-      if (o !== last && el.current) {
-        last = o;
-        el.current.style.opacity = String(o);
-        el.current.style.visibility = o > 0 ? "visible" : "hidden";
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return (
-    <div
-      ref={el}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-40"
-      style={{
-        opacity: 0,
-        visibility: "hidden",
-        background: "radial-gradient(ellipse at center, rgba(255,248,230,0.98) 0%, rgba(246,212,138,0.85) 32%, rgba(120,80,160,0.55) 70%, rgba(7,12,29,0.4) 100%)",
-      }}
-    />
-  );
-}

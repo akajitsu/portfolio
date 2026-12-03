@@ -2,8 +2,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { HYPERSPACE_SPEED } from "@/explore/components/experience/Hyperspace";
 import { arrivalControls, director } from "@/explore/lib/director";
+import { distanceTable, easeInOut, easeOut2, LEAD_EMERGED, LEAD_HIDDEN, span, speedAt } from "@/explore/lib/hyperspace";
 import { ship, shipOverride, spawnPoint } from "@/explore/lib/ship";
 import { forwardX, forwardZ } from "@/explore/lib/shipPhysics";
 import { useWorld } from "@/explore/store/world";
@@ -38,44 +38,10 @@ const T = {
   /** Skipping jumps to here: the drop out of hyperspace, which still lands seamlessly. */
   skipTo: 4.2,
 } as const;
-/** How far ahead of its true place the ship is drawn while still deep in the tunnel (hidden by it). */
-const LEAD_HIDDEN = 85;
-const LEAD_EMERGED = 22;
-const STEPS = 600;
-
-const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
-const span = (t: number, [a, b]: readonly [number, number]) => clamp01((t - a) / (b - a));
-const easeIn2 = (x: number) => x * x;
-const easeOut2 = (x: number) => 1 - (1 - x) * (1 - x);
-const easeOut3 = (x: number) => 1 - Math.pow(1 - x, 3);
-const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
-
-/** Speed through hyperspace at time t, 0…1. */
-function speedAt(t: number) {
-  if (t < T.accelerate[0]) return 0;
-  if (t < T.accelerate[1]) return easeIn2(span(t, T.accelerate));
-  if (t < T.cruiseUntil) return 1;
-  return 1 - easeOut3(span(t, [T.cruiseUntil, T.stop]));
-}
-
-/** Distance still to travel at time t (world units), from the speed curve. */
-function distanceTable() {
-  const dt = T.stop / STEPS;
-  const remaining = new Float64Array(STEPS + 1);
-  for (let i = STEPS - 1; i >= 0; i--) {
-    const v = (speedAt(i * dt) + speedAt((i + 1) * dt)) / 2;
-    remaining[i] = remaining[i + 1] + v * HYPERSPACE_SPEED * dt;
-  }
-  return (t: number) => {
-    const x = clamp01(t / T.stop) * STEPS;
-    const i = Math.min(Math.floor(x), STEPS - 1);
-    return remaining[i] + (remaining[i + 1] - remaining[i]) * (x - i);
-  };
-}
 
 /** Where the ship (and so the camera) is at time t, and how it looks. */
 function frameAt(t: number) {
-  const speed = speedAt(t);
+  const speed = speedAt(T, t);
   const stars = easeInOut(span(t, T.appear)) * (1 - easeInOut(span(t, T.fadeStars)));
   const veil = 1 - easeInOut(span(t, T.reveal));
   const lead =
@@ -85,7 +51,7 @@ function frameAt(t: number) {
 
 export default function ArrivalSequence() {
   const phase = useWorld((s) => s.phase);
-  const remaining = useMemo(distanceTable, []);
+  const remaining = useMemo(() => distanceTable(T), []);
   const spawn = useMemo(() => spawnPoint(), []);
   // start: when the arrival began (performance.now() ms), or null before then.
   // Not a negative sentinel: skipping and reduced motion move start back in
@@ -123,11 +89,11 @@ export default function ArrivalSequence() {
       run.current.done = true;
       return null;
     }
-    Object.assign(director.hyperspace, { speed: 0, veil: 1, stars: 0, glow: 0 });
+    Object.assign(director.hyperspace, { speed: 0, veil: 1, stars: 0, glow: 0, near: 0 });
     // Coming back for another visit: no leftover panel framing, orbit or jump.
     director.focusBlend = 0;
     director.orbitBlend = 0;
-    director.warp = 0;
+    director.worldHidden = false;
     shipOverride.active = true;
     shipOverride.thrust = 0.3;
     shipOverride.lead = LEAD_HIDDEN;

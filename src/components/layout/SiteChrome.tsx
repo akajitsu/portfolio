@@ -3,6 +3,7 @@ import PauseOffscreen from "@/components/celestial/PauseOffscreen";
 import SparkleTrail from "@/components/celestial/SparkleTrail";
 import StarBurst from "@/components/celestial/StarBurst";
 import Starfield from "@/components/celestial/Starfield";
+import ExploreAudioPrimer from "@/components/layout/ExploreAudioPrimer";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
 import BackToTop from "@/components/ui/BackToTop";
@@ -20,6 +21,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       <SparkleTrail />
       <StarBurst />
       <PauseOffscreen />
+      <ExploreAudioPrimer />
       {/* `isolate` keeps the fixed starfield behind content but above the page background. */}
       <div className="relative isolate">
         <Starfield />

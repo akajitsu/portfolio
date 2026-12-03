@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import SoundControl from "@/explore/components/interface/SoundControl";
 import { destinationById } from "@/explore/data/destinations";
 import { regionOf } from "@/explore/data/regions";
+import { jumpControls } from "@/explore/lib/director";
 import { EASE } from "@/explore/lib/motion";
 import { useWorld } from "@/explore/store/world";
 
@@ -89,13 +90,20 @@ function TravelStatus() {
                 {travel.jump ? `Jumping to the ${regionOf[travel.destination].name}` : `Bound for ${destinationById[travel.destination].name}`}
               </span>
             </span>
-            <span className="hidden text-[0.6rem] uppercase tracking-[0.2em] text-cream/50 lg:inline touch-ui:hidden">W A S D to take over</span>
+            <span className="hidden text-[0.6rem] uppercase tracking-[0.2em] text-cream/50 lg:inline touch-ui:hidden">{travel.jump ? "Esc to skip" : "W A S D to take over"}</span>
             <button
               type="button"
-              onClick={cancel}
+              // A jump plays through (like the arrival); Skip hurries on to the drop out of hyperspace.
+              onClick={travel.jump ? () => jumpControls.skip() : cancel}
               className="rounded-full border border-cream/20 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.25em] text-cream/75 transition-colors hover:border-gold/60 hover:text-cream"
             >
-              Stop
+              {travel.jump ? (
+                <>
+                  Skip<span className="sr-only"> the jump</span>
+                </>
+              ) : (
+                "Stop"
+              )}
             </button>
           </motion.div>
         )}

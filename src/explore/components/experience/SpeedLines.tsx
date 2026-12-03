@@ -73,7 +73,8 @@ export default function SpeedLines() {
     const speed = Math.abs(ship.speed);
     // How far past normal top speed the ship is: 0 at cruising pace, 1 at full boost.
     const fast = THREE.MathUtils.clamp((speed - SHIP.maxSpeed) / (SHIP.boostMaxSpeed - SHIP.maxSpeed), 0, 1);
-    const target = ship.boosting && s.phase === "exploring" && !s.reducedMotion ? fast : 0;
+    // (Not in a fast-travel jump: hyperspace has its own streaks, as in the arrival.)
+    const target = ship.boosting && s.phase === "exploring" && !s.reducedMotion && !s.travel?.jump ? fast : 0;
     level.current += (target - level.current) * (1 - Math.exp(-(target > level.current ? 4 : 2.5) * dt));
     travel.current += speed * dt;
     material.uniforms.uTravel.value = travel.current;

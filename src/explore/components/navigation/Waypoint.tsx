@@ -56,7 +56,8 @@ export function WaypointProjector({ refs }: { refs: WaypointRefs }) {
     if (!root || !label || !arrow) return;
     const s = useWorld.getState();
     const id = s.travel?.destination ?? s.course;
-    const show = !!id && s.phase === "exploring" && !s.panel && !s.mapOpen && s.nearDestination !== id;
+    // (Not in a fast-travel jump: hyperspace has nothing to point at.)
+    const show = !!id && s.phase === "exploring" && !s.panel && !s.mapOpen && s.nearDestination !== id && !s.travel?.jump;
 
     if (!show || !id) {
       if (last.current.visible) {

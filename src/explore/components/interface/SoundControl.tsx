@@ -2,24 +2,27 @@
 
 import { Volume2, VolumeX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import Switch from "@/explore/components/interface/Switch";
 import { audio } from "@/explore/lib/audio";
 import { EASE } from "@/explore/lib/motion";
 import { cn } from "@/explore/lib/utils";
 import { useWorld } from "@/explore/store/world";
 
-/** Turn sound on or off. Turning it on is a click, so the browser lets audio start. */
+/**
+ * Turn sound on or off. Turning it on is a click, so the browser lets audio
+ * start (SoundDirector starts it). `waiting`: sound is on, but the browser
+ * is still holding it back until a click or key press.
+ */
 export function useSoundToggle() {
   const on = useWorld((s) => s.sound.on);
   const setSound = useWorld((s) => s.setSound);
-  return {
-    on,
-    toggle: () => {
-      if (!on) audio.unlock();
-      setSound({ on: !on });
-    },
-  };
+  const waiting = useSyncExternalStore(
+    (l) => audio.subscribe(l),
+    () => audio.waitingForGesture,
+    () => false,
+  );
+  return { on, waiting, toggle: () => setSound({ on: !on }) };
 }
 
 /**
@@ -34,7 +37,7 @@ export function SoundSettings() {
   const setSound = useWorld((s) => s.setSound);
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div data-sound-control className="flex items-center justify-between">
         <span id={`${id}-label`} className="text-sm text-cream">
           Sound
         </span>
@@ -66,7 +69,7 @@ export function SoundSettings() {
           className="astra-range mt-2 block w-full"
         />
       </label>
-      <p className="mt-4 text-[0.7rem] leading-relaxed text-cream/45">Composed live in your browser. Off until you turn it on.</p>
+      <p className="mt-4 text-[0.7rem] leading-relaxed text-cream/45">Composed live in your browser. Turned off, it stays off on your next visit.</p>
     </>
   );
 }
@@ -93,7 +96,19 @@ export default function SoundControl() {
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    // Escape closes the panel, whether focus is in it or still on the speaker
+    // button that opened it (it would otherwise go on to open the pause menu).
+    <div
+      ref={root}
+      className="relative"
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") {
+          e.stopPropagation();
+          setOpen(false);
+          button.current?.focus();
+        }
+      }}
+    >
       <button
         ref={button}
         type="button"
@@ -115,13 +130,6 @@ export default function SoundControl() {
             initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: EASE } }}
             exit={{ opacity: 0, y: 4, transition: { duration: 0.15 } }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                e.stopPropagation();
-                setOpen(false);
-                button.current?.focus();
-              }
-            }}
           >
             <SoundSettings />
           </motion.div>

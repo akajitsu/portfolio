@@ -1,10 +1,12 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 import { useDisposable } from "@/explore/hooks/useDisposable";
 import { director } from "@/explore/lib/director";
+import { HYPERSPACE_SPEED } from "@/explore/lib/hyperspace";
+import { ship, shipHeight } from "@/explore/lib/ship";
 import { seededRandom } from "@/explore/lib/utils";
 import { streakFragment, streakVertex, veilFragment, veilVertex } from "@/explore/shaders/hyperspace";
 import { useWorld } from "@/explore/store/world";
@@ -13,23 +15,30 @@ import { useWorld } from "@/explore/store/world";
 const DEPTH = 220;
 /** The veil sits this far from the camera: nearer things (the ship) stay in front of it. */
 const VEIL_RADIUS = 60;
-/** How fast the stars rush past at full speed (units per second). */
-export const HYPERSPACE_SPEED = 420;
+/** Closed in around the ship (a jump leaving a system): this far beyond it. */
+const NEAR_MARGIN = 3;
+const shipAt = new THREE.Vector3();
 
 const COLORS = ["#f6d48a", "#fff1d6", "#cfe4ff", "#a9c8ff", "#e2b866", "#ffffff"];
 
 /**
  * The hyperspace arrival's visuals: stars that stretch into gold and
  * pale-blue streaks with speed, and the dark tunnel around them. Both are
- * drawn in camera space, around the real camera; ArrivalSequence sets their
- * levels (director.hyperspace). Always mounted (so their shaders compile
- * with everything else before the first frame), drawn only while in use.
+ * drawn in camera space, around the real camera; ArrivalSequence and
+ * HyperspaceJump set their levels (director.hyperspace). Always mounted (so
+ * their shaders compile with everything else before the first frame), drawn
+ * only while in use.
+ *
+ * The tunnel looks the same at any distance (its colour depends only on
+ * direction), so a jump can close it in tight around the ship: then even a
+ * planet the ship is parked beside disappears into it.
  */
 export default function Hyperspace() {
   const quality = useWorld((s) => s.quality);
   const count = quality === "low" ? 700 : quality === "medium" ? 1100 : 1600;
   const travel = useRef(0);
   const group = useRef<THREE.Group>(null);
+  const camera = useThree((s) => s.camera);
 
   const streakGeometry = useDisposable(() => {
     const g = new THREE.InstancedBufferGeometry();
@@ -102,6 +111,12 @@ export default function Hyperspace() {
     streakMaterial.uniforms.uStretch.value = 0.25 + h.speed * h.speed * 34;
     streakMaterial.uniforms.uIntensity.value = h.stars * (1 + h.speed * 0.6);
     veilMaterial.uniforms.uOpacity.value = h.veil;
+    let radius = VEIL_RADIUS;
+    if (h.near > 0) {
+      const tight = Math.min(camera.position.distanceTo(shipAt.set(ship.x, shipHeight(), ship.z)) + NEAR_MARGIN, VEIL_RADIUS);
+      radius += (tight - VEIL_RADIUS) * h.near;
+    }
+    veilMaterial.uniforms.uRadius.value = radius;
     veilMaterial.uniforms.uGlow.value = h.glow;
     if (group.current) group.current.visible = h.veil > 0.001 || h.stars > 0.001;
   });

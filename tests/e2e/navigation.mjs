@@ -39,20 +39,49 @@ const openMap = async (page) => {
   await page.waitForTimeout(900);
 };
 const pick = (page, system) => page.getByRole("dialog").getByRole("button", { name: new RegExp(system) }).first().click();
-/** Records, in-page, the jump's flash and the travel status while a trip lasts. */
+/**
+ * Records, in-page, while a trip lasts: how far into hyperspace it went (a
+ * jump), the travel status, any region announced on the way, and how long
+ * it took.
+ */
 const watchTrip = (page) =>
   page.evaluate(() => {
-    window.__trip = { peak: 0, status: "" };
+    const trip = (window.__trip = { speed: 0, stars: 0, veil: 0, near: 0, hidden: false, status: "", bannerOnTheWay: "", t0: 0, ms: 0 });
     const tick = () => {
-      window.__trip.peak = Math.max(window.__trip.peak, window.__astra.director.warp);
+      const a = window.__astra;
+      const s = a.store();
       const txt = [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent).join(" | ");
-      if (/Autopilot|Fast travel/.test(txt)) window.__trip.status = txt;
-      if (window.__astra.store().travel || !window.__trip.started) {
-        if (window.__astra.store().travel) window.__trip.started = true;
-        requestAnimationFrame(tick);
+      if (s.travel) {
+        if (!trip.t0) trip.t0 = performance.now();
+        const h = a.director.hyperspace;
+        trip.speed = Math.max(trip.speed, h.speed);
+        trip.stars = Math.max(trip.stars, h.stars);
+        trip.veil = Math.max(trip.veil, h.veil);
+        trip.near = Math.max(trip.near, h.near);
+        trip.hidden ||= a.director.worldHidden;
+        const banner = txt.match(/Region \d\d[^|]*/);
+        if (banner && !trip.bannerOnTheWay) trip.bannerOnTheWay = banner[0].slice(0, 60);
+        if (/Autopilot|Fast travel/.test(txt)) trip.status = txt;
       }
+      if (s.travel || !trip.t0) requestAnimationFrame(tick);
+      else trip.ms = performance.now() - trip.t0;
     };
     tick();
+  });
+/** The ship faces the destination (its nose points at it, within a few degrees). */
+const facing = (page, x, z) =>
+  page.evaluate(([x, z]) => {
+    const sh = window.__astra.ship;
+    const dx = x - sh.x;
+    const dz = z - sh.z;
+    return (-Math.sin(sh.heading) * dx - Math.cos(sh.heading) * dz) / Math.hypot(dx, dz);
+  }, [x, z]);
+/** Everything a jump touches, back at rest. */
+const atRest = (page) =>
+  page.evaluate(() => {
+    const a = window.__astra;
+    const h = a.director.hyperspace;
+    return !a.override.active && !a.director.worldHidden && h.speed === 0 && h.veil === 0 && h.stars === 0 && h.near === 0 && a.override.lead === 0;
   });
 
 // ── 1. No navbar in the universe: the map is the way around ──
@@ -116,13 +145,52 @@ const watchTrip = (page) =>
   await pick(page, "Origin System");
   await watchTrip(page);
   await page.getByRole("dialog").getByRole("button", { name: "Fast travel" }).click();
-  await until(page, () => window.__trip.started);
-  await until(page, () => !window.__astra.store().travel);
-  await page.waitForTimeout(1500);
-  s = await st(page);
+  await until(page, () => window.__trip.t0 > 0);
+  await page.waitForTimeout(1100); // deep in the tunnel
+  await page.screenshot({ path: `${outDir}/3-jump-tunnel.png`, timeout: 120000 });
+  const mid = await page.evaluate(() => ({
+    labelsHidden: [...document.querySelectorAll(".transition-opacity.duration-700")].some((e) => e.className.includes("opacity-0")),
+    skip: !![...document.querySelectorAll('[role="status"] button')].find((b) => /Skip/.test(b.textContent)),
+  }));
+  await until(page, () => window.__trip.ms > 0, undefined, 20000);
   const jump = await page.evaluate(() => window.__trip);
-  check("fast travel jumps (the view stretches into it)", jump.peak > 0.3 && /Fast travel/.test(jump.status), `peak warp ${jump.peak.toFixed(2)}; status ${JSON.stringify(jump.status.slice(0, 80))}`);
-  check("and arrives back in the Origin system", s.near === "welcome" || Math.hypot(s.x, s.z - 46) < 25, `(${s.x.toFixed(1)}, ${s.z.toFixed(1)}), near ${s.near}`);
+  s = await st(page);
+  check(
+    "fast travel is a hyperspace jump, like the arrival",
+    jump.speed > 0.95 && jump.stars > 0.9 && jump.veil > 0.99 && /Fast travel/.test(jump.status),
+    `peak speed ${jump.speed.toFixed(2)}, stars ${jump.stars.toFixed(2)}, tunnel ${jump.veil.toFixed(2)}; status ${JSON.stringify(jump.status.slice(0, 70))}`,
+  );
+  check("the tunnel closes in around the ship, and the universe isn't drawn inside it", jump.near === 1 && jump.hidden, `near ${jump.near}, hidden ${jump.hidden}`);
+  check("a short cutscene (about 4 s)", jump.ms > 3500 && jump.ms < 5500, `${(jump.ms / 1000).toFixed(2)} s`);
+  check("mid-jump: labels hidden, a Skip in the status bar", mid.labelsHidden && mid.skip, JSON.stringify(mid));
+  check("nothing announced on the way", !jump.bannerOnTheWay, jump.bannerOnTheWay || "none");
+  check("arrives at the Welcome Star, facing it", s.near === "welcome" && (await facing(page, 0, 46)) > 0.99, `near ${s.near}, facing ${(await facing(page, 0, 46)).toFixed(3)}`);
+  await page.waitForTimeout(600);
+  const landed = await page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent).join(" | "));
+  check("…and announces where it landed", /Origin System/.test(landed), JSON.stringify(landed.slice(0, 80)));
+  check("…with everything back at rest, flying by hand", await atRest(page), "override off, hyperspace levels 0, universe drawn");
+
+  // Again, back to the Planet of Projects: flying keys and the map wait (as in
+  // the arrival); Escape hurries on to the drop out.
+  await page.waitForTimeout(1500);
+  await openMap(page);
+  await pick(page, "Project Nebula");
+  await watchTrip(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Fast travel" }).click();
+  await until(page, () => window.__trip.t0 > 0);
+  await page.waitForTimeout(300);
+  await page.keyboard.down("KeyW");
+  await page.waitForTimeout(250);
+  await page.keyboard.up("KeyW");
+  await page.keyboard.press("KeyM");
+  await page.waitForTimeout(250);
+  const held = await page.evaluate(() => ({ travel: !!window.__astra.store().travel?.jump, map: window.__astra.store().mapOpen }));
+  check("mid-jump, W and M wait for it to land", held.travel && !held.map, JSON.stringify(held));
+  await page.keyboard.press("Escape");
+  await until(page, () => window.__trip.ms > 0, undefined, 20000);
+  const skipped = await page.evaluate(() => window.__trip);
+  s = await st(page);
+  check("Escape hurries it along (still landing properly)", skipped.ms < 3800 && s.near === "projects" && (await facing(page, -170, -170)) > 0.99, `${(skipped.ms / 1000).toFixed(2)} s, near ${s.near}`);
   check("no console errors", logs.length === 0, logs.join(" | ") || "clean");
   await context.close();
 }
@@ -199,7 +267,7 @@ const watchTrip = (page) =>
   await context.close();
 }
 
-// ── 8. Reduced motion: no flight, an instant arrival ──
+// ── 8. Reduced motion: no flight, an instant arrival; a calm jump ──
 {
   const { page, logs, context } = await open("debug&quality=low&focus=welcome", { reducedMotion: "reduce" });
   await openMap(page);
@@ -209,6 +277,20 @@ const watchTrip = (page) =>
   await page.waitForTimeout(600);
   const s = await st(page);
   check("reduced motion: arrives at once", s.near === "experience" || Math.hypot(s.x - 120, s.z + 320) < 20, `(${s.x.toFixed(1)}, ${s.z.toFixed(1)}), near ${s.near}`);
+  // Fast travel back: no rush of stars, the tunnel just closes and clears.
+  await page.waitForTimeout(800);
+  await openMap(page);
+  await pick(page, "Origin System");
+  await watchTrip(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Fast travel" }).click();
+  await until(page, () => window.__trip.ms > 0, undefined, 20000);
+  const calm = await page.evaluate(() => window.__trip);
+  const back = await st(page);
+  check(
+    "reduced motion: fast travel is a calm fade, no rush of stars",
+    calm.speed === 0 && calm.stars === 0 && calm.veil > 0.99 && calm.ms < 2500 && back.near === "welcome",
+    `speed ${calm.speed}, stars ${calm.stars}, tunnel ${calm.veil.toFixed(2)}, ${(calm.ms / 1000).toFixed(2)} s, near ${back.near}`,
+  );
   check("no console errors", logs.length === 0, logs.join(" | ") || "clean");
   await context.close();
 }

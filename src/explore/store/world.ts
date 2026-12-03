@@ -38,7 +38,11 @@ export type Travel = {
   destination: DestinationId;
   /** Open this panel on arrival (menu choices do; the map's "Travel here" doesn't). */
   open?: OpenPanel;
-  /** Fast travel: a short jump instead of the flight across open space. */
+  /**
+   * Fast travel: a short hyperspace jump instead of the flight across open
+   * space. Like the arrival, it plays through: the map, sections and pause
+   * wait until it lands (Escape hurries it along, see HyperspaceJump).
+   */
   jump?: boolean;
 };
 
@@ -47,7 +51,7 @@ export type WorldId = string;
 
 /** Sound preferences (remembered between visits). Volumes are 0…1. */
 export type SoundSettings = { on: boolean; music: number; sfx: number };
-export const DEFAULT_SOUND: SoundSettings = { on: false, music: 0.5, sfx: 0.7 };
+export const DEFAULT_SOUND: SoundSettings = { on: true, music: 0.5, sfx: 0.7 };
 
 export const targetKey = (t: Pick<InteractionTarget, "destination" | "item"> | null) => (t ? `${t.destination}:${t.item ?? ""}` : "");
 
@@ -90,7 +94,7 @@ type WorldState = {
   mapOpen: boolean;
   /** The pause menu is open: the ship holds still and the universe freezes. */
   paused: boolean;
-  /** Off until the visitor turns it on — sound never starts by itself. */
+  /** On unless the visitor turns it off (remembered). Plays only while the universe is on screen. */
   sound: SoundSettings;
 
   /** Used by the governor in auto mode. */
@@ -134,7 +138,7 @@ type WorldState = {
   goTo: (destination: DestinationId, open?: OpenPanel, options?: { jump?: boolean }) => void;
   /** Called by the autopilot when the ship has arrived. */
   arrive: () => void;
-  /** Hand the controls back mid-trip (any flight key). */
+  /** Hand the controls back mid-trip (any flight key). Not during a jump. */
   cancelTravel: () => void;
   setCourse: (id: DestinationId | null) => void;
   setMapOpen: (open: boolean) => void;
@@ -226,12 +230,15 @@ export const useWorld = create<WorldState>()((set, get) => ({
     if (orbit && (s.phase !== "exploring" || s.travel || s.panel)) return;
     if (orbit !== s.orbit) set({ orbit, paused: false, mapOpen: false });
   },
-  openPanel: (panel) => set({ panel, paused: false, orbit: null }),
+  openPanel: (panel) => {
+    if (get().travel?.jump) return;
+    set({ panel, paused: false, orbit: null });
+  },
   closePanel: () => set({ panel: null }),
 
   goTo: (destination, open, options) => {
     const s = get();
-    if (s.phase !== "exploring") return; // not during loading or the hyperspace arrival
+    if (s.phase !== "exploring" || s.travel?.jump) return; // not during loading, the hyperspace arrival or a jump
     const here = get().nearDestination === destination;
     set({ mapOpen: false, course: null, paused: false, orbit: null });
     if (here) {
@@ -245,9 +252,14 @@ export const useWorld = create<WorldState>()((set, get) => ({
     if (!t) return;
     set({ travel: null, panel: t.open ?? null });
   },
-  cancelTravel: () => set({ travel: null }),
+  cancelTravel: () => {
+    if (!get().travel?.jump) set({ travel: null });
+  },
   setCourse: (course) => set({ course }),
-  setMapOpen: (mapOpen) => set(mapOpen ? { mapOpen, paused: false } : { mapOpen }),
+  setMapOpen: (mapOpen) => {
+    if (mapOpen && get().travel?.jump) return;
+    set(mapOpen ? { mapOpen, paused: false } : { mapOpen });
+  },
 }));
 
 /** Ship controls are live only while freely exploring: no panel, map, autopilot, pause menu or close orbit. */

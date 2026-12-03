@@ -11,7 +11,7 @@ const check = (name, ok, detail) => {
 };
 const IGNORE = /GPU stall|THREE.Clock|glBlitFramebuffer/;
 const until = (page, fn, arg, timeout = 240000) => page.waitForFunction(fn, arg, { timeout, polling: 100 });
-const audioState = (page) => page.evaluate(() => ({ state: window.__astra.audio.state, enabled: window.__astra.audio.isEnabled, log: [...window.__astra.audio.log], saved: localStorage.getItem("astra:sound") }));
+const audioState = (page) => page.evaluate(() => ({ state: window.__astra.audio.state, enabled: window.__astra.audio.isEnabled, log: [...window.__astra.audio.log], waiting: window.__astra.audio.waitingForGesture, saved: localStorage.getItem("astra:sound:v2") }));
 
 async function open(context, query, { wait = true } = {}) {
   const page = await context.newPage();
@@ -26,29 +26,35 @@ async function open(context, query, { wait = true } = {}) {
   return { page, logs };
 }
 
-// ── 1. Sound: off by default, on only when asked, every event heard, off for real ──
+// ── 1. Sound: on from the start; opened directly, the browser holds it until
+//       the first click; every event heard; off for real ──
 {
   const context = await browser.newContext({ viewport: { width: 1280, height: 760 } });
-  // The full arrival (no ?focus): its whoosh must not play while sound is off.
+  // The full arrival (no ?focus), opened directly: no click on this page yet.
   const { page, logs } = await open(context, "debug&quality=low", { wait: false });
-  await page.getByRole("button", { name: /^Skip/ }).click({ timeout: 120000 });
-  await flying(page, 60000);
-  await page.mouse.click(900, 300); // an ordinary click somewhere
+  await until(page, () => !!window.__astra && window.__astra.store().phase === "intro", undefined, 120000);
   let a = await audioState(page);
-  check("sound is off by default — no audio is even created", a.state === "none" && !a.enabled, `context ${a.state}, enabled ${a.enabled}`);
+  const store = await page.evaluate(() => window.__astra.store().sound.on);
+  check("sound is on by default", store && a.enabled, `setting on: ${store}, engine enabled: ${a.enabled}`);
+  check("opened directly, it waits for the browser's go-ahead (no refused audio)", a.state === "none" && a.waiting, `context ${a.state}, waiting ${a.waiting}`);
+  const play = page.getByRole("button", { name: "Play sound" });
+  check("the arrival offers to play it", (await play.count()) === 1, `${await play.count()} "Play sound" button`);
+  await page.getByRole("button", { name: /^Skip/ }).click({ timeout: 120000 });
+  await page.waitForTimeout(800);
+  a = await audioState(page);
+  check("…and starts at the first click (here, Skip)", a.state === "running" && !a.waiting, `context ${a.state}`);
+  await flying(page, 60000);
 
-  // On, from the speaker in the status bar.
+  // The speaker in the status bar: its switch shows it's on.
   await page.getByRole("button", { name: /Sound settings/ }).click();
   await page.waitForTimeout(400);
   const sw = page.getByRole("switch", { name: "Sound" });
-  check("the sound panel has a real switch (off)", (await sw.getAttribute("aria-checked")) === "false", `aria-checked=${await sw.getAttribute("aria-checked")}`);
-  await sw.click();
-  await page.waitForTimeout(800);
-  a = await audioState(page);
-  check("turning it on starts the sound engine", a.state === "running" && a.enabled, `context ${a.state}, enabled ${a.enabled}`);
-  check("the setting is remembered", JSON.parse(a.saved ?? "{}").on === true, `saved ${a.saved}`);
-  await page.keyboard.press("Escape"); // closes the sound panel
+  check("the sound panel has a real switch (on)", (await sw.getAttribute("aria-checked")) === "true", `aria-checked=${await sw.getAttribute("aria-checked")}`);
+  // Focus is still on the speaker button that opened it: Escape closes the panel, nothing more.
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
+  const after = await page.evaluate(() => ({ panel: !!document.querySelector('[role="group"][aria-label="Sound"]'), paused: window.__astra.store().paused }));
+  check("Escape closes the sound panel (and doesn't pause)", !after.panel && !after.paused, `panel open ${after.panel}, paused ${after.paused}`);
 
   // Every event: a discovery (flying up to the Welcome Star), the map, opening
   // and closing a section, a trip and an arrival.
@@ -83,10 +89,9 @@ async function open(context, query, { wait = true } = {}) {
   await page.keyboard.up("KeyW");
   check("engine keeps running while sound is on", (await audioState(page)).state === "running", "running");
 
-  // Off again, from the same switch.
+  // Off, from the same switch.
   await page.getByRole("button", { name: /Sound settings/ }).click();
   await page.waitForTimeout(400);
-  check("the switch shows it's on", (await sw.getAttribute("aria-checked")) === "true", "aria-checked=true");
   await page.screenshot({ path: `${outDir}/1-sound-panel.png`, timeout: 120000 });
   await sw.click();
   await page.waitForTimeout(2200);
@@ -94,21 +99,81 @@ async function open(context, query, { wait = true } = {}) {
   const disabledSliders = await page.evaluate(() => [...document.querySelectorAll('input[type="range"]')].every((i) => i.disabled));
   check("turning it off really stops it (context suspended)", a.state === "suspended" && !a.enabled, `context ${a.state}`);
   check("volume sliders disable while off", disabledSliders, String(disabledSliders));
+  check("the choice is remembered", JSON.parse(a.saved ?? "{}").on === false, `saved ${a.saved}`);
   check("no console errors", logs.length === 0, logs.join(" | ") || "clean");
 
-  // ── 2. Remembered "on": the next visit's arrival still waits for a click ──
-  await sw.click(); // back on, saved
-  await page.waitForTimeout(500);
+  // ── 2. Remembered "off" stays off; back on, a reload waits for the first click ──
   await page.reload({ waitUntil: "load" });
-  await until(page, () => !!window.__astra && window.__astra.store().sound.on === true);
-  await until(page, () => window.__astra.store().phase !== "loading", undefined, 120000); // the arrival (and its whoosh) has begun
-  await page.waitForTimeout(1500);
-  a = await audioState(page);
-  check("after a reload, saved 'on' does not autoplay", a.state === "none", `context ${a.state} before any click`);
+  await until(page, () => !!window.__astra && window.__astra.store().phase !== "loading", undefined, 120000);
   await page.mouse.click(640, 380);
   await page.waitForTimeout(800);
   a = await audioState(page);
-  check("…and starts at the first click", a.state === "running" && a.enabled, `context ${a.state}`);
+  check("turned off last time: still off, even after a click", a.state === "none" && !a.enabled && (await page.getByRole("button", { name: "Turn sound on" }).count()) === 1, `context ${a.state}, enabled ${a.enabled}`);
+  await page.getByRole("button", { name: "Turn sound on" }).click();
+  await page.waitForTimeout(800);
+  a = await audioState(page);
+  check("the arrival's speaker turns it back on", a.state === "running" && a.enabled, `context ${a.state}`);
+  await page.reload({ waitUntil: "load" });
+  await until(page, () => !!window.__astra && window.__astra.store().phase !== "loading", undefined, 120000);
+  await page.waitForTimeout(1500);
+  a = await audioState(page);
+  check("after a reload (no click yet), the browser's rule holds it back", a.state === "none" && a.waiting, `context ${a.state} before any click`);
+  await page.keyboard.press("KeyW");
+  await page.waitForTimeout(800);
+  a = await audioState(page);
+  check("…and a key press starts it", a.state === "running" && a.enabled, `context ${a.state}`);
+  await context.close();
+}
+
+// ── 2b. From the portfolio: sound at once; back to the portfolio: silence ──
+// Black-box, like a visitor: no debug hook (the Explore link has no ?debug),
+// just every audio context the page makes, recorded as it's made.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 760 } });
+  await context.addInitScript(() => {
+    const Native = window.AudioContext;
+    window.__contexts = [];
+    window.AudioContext = class extends Native {
+      constructor(...args) {
+        super(...args);
+        window.__contexts.push(this);
+      }
+    };
+  });
+  const page = await context.newPage();
+  const logs = [];
+  page.on("console", (m) => {
+    if ((m.type() === "error" || m.type() === "warning") && !IGNORE.test(m.text())) logs.push(`[${m.type()}] ${m.text().slice(0, 200)}`);
+  });
+  page.on("pageerror", (e) => logs.push(`[pageerror] ${e.message}`));
+  const playing = () => page.evaluate(() => window.__contexts.some((c) => c.state === "running"));
+  const states = () => page.evaluate(() => window.__contexts.map((c) => c.state).join(", ") || "none");
+  const into = async () => {
+    await page.getByRole("link", { name: /Explore the universe/ }).first().click({ timeout: 60000 });
+    await page.waitForURL((u) => new URL(u).pathname === "/explore", { timeout: 60000 });
+    await page.waitForTimeout(2500);
+  };
+  const isHome = (u) => new URL(u).pathname === "/";
+
+  await page.goto(`${base}/`, { waitUntil: "load" });
+  await page.waitForTimeout(1500);
+  check("the portfolio itself makes no sound", (await states()) === "none", await states());
+  await into();
+  check("in through the portfolio's Explore link, sound plays at once (no extra click)", await playing(), await states());
+  await page.getByRole("link", { name: /back to (the )?portfolio/i }).first().click();
+  await page.waitForURL(isHome, { timeout: 60000 });
+  await page.waitForTimeout(1000);
+  check("back to the portfolio: the sound stops", !(await playing()), await states());
+  await page.waitForTimeout(4000);
+  check("…and stays stopped", !(await playing()), await states());
+  await into();
+  check("in again: it plays again", await playing(), await states());
+  await page.goBack();
+  await page.waitForURL(isHome, { timeout: 60000 });
+  await page.waitForTimeout(1000);
+  check("the browser's Back button stops it too", !(await playing()), await states());
+  check("one audio context for it all (none left behind)", (await page.evaluate(() => window.__contexts.length)) === 1, `${await page.evaluate(() => window.__contexts.length)} made`);
+  check("no console errors", logs.length === 0, logs.join(" | ") || "clean");
   await context.close();
 }
 
