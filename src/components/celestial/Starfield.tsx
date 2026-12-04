@@ -234,7 +234,7 @@ const at = (x: number, y: number, w: number, h = w): CSSProperties => ({
  */
 function Slice({ children }: { children: ReactNode }) {
   return (
-    <div className="absolute inset-0 overflow-hidden [container-type:size]">
+    <div data-sky-slice="" className="absolute inset-0 overflow-hidden [container-type:size]">
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: "max(100cqw, 160cqh)", height: "max(100cqh, 62.5cqw)" }}>
         {children}
       </div>
@@ -246,7 +246,7 @@ function Slice({ children }: { children: ReactNode }) {
 // The filter region is pinned to the tile and the noise frequencies × 640px are whole
 // numbers, so the tiles stitch seamlessly.
 const PARCHMENT =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.00625 .0125' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .52 0 0 0 0 .4 0 0 0 0 .22 .8 0 0 0 -.34'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E\")";
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640'%3E%3Cfilter id='p' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0125 .025' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .44 0 0 0 0 .32 0 0 0 0 .16 .75 0 0 0 -.29'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E\")";
 
 /**
  * The fixed sky behind every page, in depth order:

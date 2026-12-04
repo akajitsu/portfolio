@@ -102,8 +102,28 @@ export type Certificate = {
   issuer: string;
   /** Date issued, written as you want it shown, e.g. "March 2026". */
   date: string;
+  /** The same date as YYYY-MM-DD, for ordering (newest first). */
+  isoDate?: string;
+  /** How the date reads: "Completed" or "Issued" (default "Issued"). */
+  dateLabel?: "Completed" | "Issued";
   /** Certificate image or preview in /public, e.g. "/images/certificates/cs50.webp". */
   image?: string;
+  /** The image's own size in pixels, so previews keep its proportions. */
+  imageSize?: { width: number; height: number };
   /** Optional verification / credential link. */
   href?: string;
+  /** An organization the issuer worked with on it. */
+  partner?: string;
+  /** The course completed, when it differs from the title. */
+  course?: string;
+  /** The learning path the course belongs to. */
+  path?: string;
+  /** The kind of credential, e.g. "Student Level Credential". */
+  credential?: string;
+  /** The name printed on the certificate. */
+  recipient?: string;
+  /** One or two sentences about it. */
+  description?: string;
+  /** What it covers, in the certificate's own terms. */
+  skills?: string[];
 };

@@ -82,6 +82,39 @@ export default function SkyInteraction() {
     };
     collect();
 
+    // Stars the sky's crop hides entirely at this window shape (the 1600×1000
+    // sky covers the window, so a wide window loses a strip at the top and
+    // bottom, a tall one at the sides), or that aren't drawn at all (dropped
+    // on small screens). Nobody sees them twinkle, yet Chrome doesn't run the
+    // twinkle of a star it doesn't draw on the GPU: it ticks it on the main
+    // thread every frame, and re-styles every other animated element on the
+    // page with it. So they rest, and wake if a resize brings them back.
+    const resting = new Set<Element>();
+    const settle = (el: Element, rest: boolean) => {
+      if (rest) resting.add(el);
+      else resting.delete(el);
+      for (const a of el.getAnimations({ subtree: true })) {
+        if (rest && a.playState === "running") a.pause();
+        else if (!rest && a.playState === "paused") a.play();
+      }
+    };
+    const restUnseen = () => {
+      for (const el of stars) {
+        const r = el.getBoundingClientRect();
+        const c = el.closest("[data-sky-slice]")?.getBoundingClientRect();
+        const unseen = r.width === 0 || (!!c && (r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom));
+        if (unseen !== resting.has(el)) settle(el, unseen);
+      }
+    };
+    restUnseen();
+    // After a resize, once the sky's panes have taken their new height.
+    let restTimer = 0;
+    const onResize = () => {
+      collect();
+      window.clearTimeout(restTimer);
+      restTimer = window.setTimeout(restUnseen, 200);
+    };
+
     let px = -1e4;
     let py = -1e4;
     let frame = 0;
@@ -214,16 +247,18 @@ export default function SkyInteraction() {
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
     window.addEventListener("blur", onLeave);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", collect);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(tapTimer);
+      window.clearTimeout(restTimer);
+      [...resting].forEach((el) => settle(el, false));
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onTap);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       window.removeEventListener("blur", onLeave);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", collect);
+      window.removeEventListener("resize", onResize);
       woken.forEach((el) => el.removeAttribute("data-near"));
       pushed.forEach((el) => (el.style.translate = ""));
     };

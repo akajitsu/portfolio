@@ -21,6 +21,9 @@ export type Interactable = {
   frameRadius: number;
 };
 
+/** The Constellation of Experience's item that stands for the Certificate Archive. */
+export const ARCHIVE_ITEM = "certificates";
+
 const list: Interactable[] = [];
 
 export function addInteractable(entry: Interactable) {
@@ -43,7 +46,7 @@ export function interactionVerb(destination: DestinationId, item?: string) {
     case "projects":
       return "View project";
     case "experience":
-      return "Read about";
+      return item === ARCHIVE_ITEM ? "Open" : "Read about";
     case "knowledge":
       return "Open";
     default:

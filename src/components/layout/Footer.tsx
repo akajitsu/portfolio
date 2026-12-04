@@ -28,24 +28,25 @@ const SPARKS: [number, number, number, number][] = [
 function Emblem() {
   return (
     <div aria-hidden="true" className="relative aspect-[340/100] w-[260px] sm:w-[320px]">
-      <div className="absolute text-cream" style={at(-105, 0, 55)}>
-        <svg viewBox="-50 -50 100 100" className="animate-float block h-full w-full overflow-visible">
+      {/* Each piece moves its HTML wrapper: Chrome runs a loop on the GPU there, not on an <svg> */}
+      <div className="animate-float absolute text-cream" style={at(-105, 0, 55)}>
+        <svg viewBox="-50 -50 100 100" className="block h-full w-full overflow-visible">
           <DoubleCrescentG deg={90} />
         </svg>
       </div>
-      <div className="absolute text-bronze" style={at(0, 0, 100)}>
-        <svg viewBox="-50 -50 100 100" className="animate-spin-slow block h-full w-full overflow-visible">
+      <div className="animate-spin-slow absolute text-bronze" style={at(0, 0, 100)}>
+        <svg viewBox="-50 -50 100 100" className="block h-full w-full overflow-visible">
           <SunBurstG />
         </svg>
       </div>
-      <div className="absolute text-cream" style={at(105, 0, 55)}>
-        <svg viewBox="-50 -50 100 100" className="animate-float block h-full w-full overflow-visible [animation-delay:-4s]">
+      <div className="animate-float absolute text-cream [animation-delay:-4s]" style={at(105, 0, 55)}>
+        <svg viewBox="-50 -50 100 100" className="block h-full w-full overflow-visible">
           <DoubleCrescentG deg={270} />
         </svg>
       </div>
       {SPARKS.map(([x, y, w, d], i) => (
-        <div key={i} className="absolute text-cream" style={at(x, y, w)}>
-          <svg viewBox="-50 -50 100 100" className="animate-twinkle block h-full w-full overflow-visible" fill="currentColor" style={{ animationDelay: `${d}s` }}>
+        <div key={i} className="animate-twinkle absolute text-cream" style={{ ...at(x, y, w), animationDelay: `${d}s` }}>
+          <svg viewBox="-50 -50 100 100" className="block h-full w-full overflow-visible" fill="currentColor">
             <path d={SPARKLE_G} />
           </svg>
         </div>

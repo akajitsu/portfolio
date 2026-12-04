@@ -55,7 +55,7 @@ export default function TechStack() {
   const categories = skillCategories.filter((c) => c.skills.length > 0);
 
   return (
-    <section id="stack" aria-labelledby="stack-title" className="shell py-20 sm:py-28">
+    <section id="stack" aria-labelledby="stack-title" className="texture-graticule shell py-20 sm:py-28">
       <SectionHeading id="stack-title" index={6} eyebrow="Instruments" title="Tech stack" description="What I've used so far, with honest levels." />
 
       <div className="relative mt-14">

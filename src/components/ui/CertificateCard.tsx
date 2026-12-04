@@ -1,4 +1,8 @@
+"use client";
+
 import Image from "next/image";
+import { useState } from "react";
+import CertificateDialog from "@/components/certificates/CertificateDialog";
 import { DrawFrame } from "@/components/celestial/Drawn";
 import { Corners, Sparkle, SunBurst, roman } from "@/components/celestial/Ornaments";
 import FadeIn from "@/components/ui/FadeIn";
@@ -20,8 +24,10 @@ function Seal() {
 }
 
 /**
- * A certificate as an archive plate: framed preview, issuer, title and date.
- * The whole card links to the verification page when `href` is set.
+ * A certificate as an archive plate: the original certificate (whole, on a
+ * mount), its issuer, title, date and a line about it. The plate opens the
+ * full certificate in a window (see CertificateDialog); "Verify" goes to the
+ * issuer's verification page when there is one.
  */
 export default function CertificateCard({
   certificate,
@@ -33,61 +39,88 @@ export default function CertificateCard({
   /** Position in its list: cards arrive one after another. */
   index?: number;
 }) {
-  const { title, issuer, date, image, href } = certificate;
-  const body = (
-    <>
-      <DrawFrame radius={18} delay={0.2 + index * 0.15} opacity={0.5} />
-      <Corners inset="6px" />
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-moon/20 bg-paper-2">
-        {image ? (
-          <Image src={image} alt={`${title} certificate`} fill sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.03]" />
-        ) : (
-          <Seal />
-        )}
-      </div>
-      <div className="px-2 pb-2 pt-5">
-        <p className="eyebrow flex items-baseline justify-between gap-3">
-          <span>{issuer}</span>
-          <span aria-hidden="true" className="shrink-0 text-[0.58rem] text-faint">
-            Arch. {roman(index + 1)}
-          </span>
-        </p>
-        <H className="display mt-2 text-[1.65rem] leading-[1.1]">{title}</H>
-        <div className="mt-4 flex items-center justify-between gap-4 border-t border-moon/20 pt-3">
-          <span className="label inline-flex items-center gap-1.5">
-            <Sparkle size={9} className="text-moon" /> {date}
-          </span>
-          {href && (
-            <span className="inline-flex items-center gap-1 text-sm font-medium text-accent">
-              Verify <ArrowUpRight size={13} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-            </span>
-          )}
-        </div>
-      </div>
-    </>
-  );
+  const { title, issuer, partner, course, description, date, dateLabel = "Issued", image, href } = certificate;
+  const [open, setOpen] = useState(false);
 
-  const cls =
-    "group relative block h-full rounded-[18px] border border-moon/10 bg-card/80 p-3 transition-[border-color,transform,box-shadow] duration-500 ease-out-expo";
-
-  if (!href)
-    return (
-      <FadeIn as="li" delay={index * 0.12} className={cls}>
-        {body}
-      </FadeIn>
-    );
   return (
     <FadeIn as="li" delay={index * 0.12} className="h-full">
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(cls, "hover:-translate-y-1 hover:border-moon/80 hover:shadow-[0_30px_60px_-40px_var(--shadow-deep)]")}
-      >
-        {body}
-        <span className="sr-only"> (verification opens in a new tab)</span>
-      </a>
+      <article className="group relative flex h-full flex-col rounded-[18px] border border-moon/25 bg-card/90 p-3 shadow-[0_24px_50px_-42px_var(--shadow-deep)] transition-[border-color,translate,box-shadow] duration-500 ease-out-expo hover:-translate-y-1 hover:border-moon/70 hover:shadow-[0_34px_70px_-40px_var(--shadow-deep)]">
+        <DrawFrame radius={18} delay={0.2 + index * 0.15} opacity={0.5} />
+        <Corners inset="6px" />
+        {image ? (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={`View the ${title} certificate`}
+            className="certificate-mount relative block aspect-[4/3] w-full overflow-hidden rounded-[10px] border border-moon/25"
+          >
+            <Image
+              src={image}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 560px, (min-width: 640px) 50vw, 100vw"
+              className="object-contain p-3 drop-shadow-[0_10px_18px_rgba(48,36,18,0.22)] transition-transform duration-[1.2s] ease-out-expo group-hover:scale-[1.025] sm:p-4"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-moon/40 bg-card/90 px-3 py-1 text-[0.7rem] font-semibold tracking-[0.04em] text-accent opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
+            >
+              <Sparkle size={8} /> View
+            </span>
+          </button>
+        ) : (
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-moon/20 bg-paper-2">
+            <Seal />
+          </div>
+        )}
+        <div className="flex flex-1 flex-col px-2 pb-2 pt-5">
+          <p className="eyebrow flex items-baseline justify-between gap-3">
+            <span>{issuer}</span>
+            <span aria-hidden="true" className="shrink-0 text-[0.58rem] text-faint">
+              Arch. {roman(index + 1)}
+            </span>
+          </p>
+          {partner && <p className="label mt-1">with {partner}</p>}
+          <H className="display mt-2 text-[1.55rem] leading-[1.12]">{title}</H>
+          {course && course !== title && <p className="mt-1.5 text-[0.95rem] font-medium italic text-accent">{course}</p>}
+          {description && <p className="mt-3 text-[0.9rem] leading-relaxed text-mute">{description}</p>}
+          {/* Pinned to the plate's foot, so neighbouring plates line up */}
+          <div className="mt-auto pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-moon/25 pt-3">
+            <span className="label inline-flex items-center gap-1.5">
+              <Sparkle size={9} className="text-moon" /> {dateLabel} {date}
+            </span>
+            <span className="flex items-center gap-4">
+              {image && (
+                <button type="button" onClick={() => setOpen(true)} className="link-gold text-sm font-semibold text-accent">
+                  View certificate
+                </button>
+              )}
+              {href && (
+                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline hover:underline-offset-4">
+                  Verify
+                  <ArrowUpRight size={13} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  <span className="sr-only"> {title} (opens in a new tab)</span>
+                </a>
+              )}
+            </span>
+          </div>
+          </div>
+        </div>
+      </article>
+      {open && <CertificateDialog certificate={certificate} onClose={() => setOpen(false)} />}
     </FadeIn>
+  );
+}
+
+/** Lays out a list of certificates: two across while there are only a few, three once there are more. */
+export function CertificateGrid({ certificates, heading }: { certificates: Certificate[]; heading?: "h2" | "h3" }) {
+  return (
+    <ul className={cn("grid gap-6 sm:grid-cols-2", certificates.length > 2 && "lg:grid-cols-3")}>
+      {certificates.map((c, i) => (
+        <CertificateCard key={`${c.title}-${c.issuer}`} certificate={c} heading={heading} index={i} />
+      ))}
+    </ul>
   );
 }
 

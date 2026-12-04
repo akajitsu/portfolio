@@ -38,16 +38,15 @@ export default function NorthStar({ className }: { className?: string }) {
         </g>
       </svg>
 
-      {/* The figure, turning a little about Polaris */}
-      <svg
-        viewBox="0 0 120 120"
-        className="absolute inset-0 h-full w-full overflow-visible"
-        style={{ transformOrigin: AT_POLARIS, animation: "circumpolar 46s ease-in-out infinite" }}
-      >
-        <g transform="translate(10 10)">
-          <AsterismG asterism={URSA_MINOR} lineOpacity={0.5} linesClassName="transition-[stroke-opacity] duration-700 group-hover/contact:[stroke-opacity:0.95]" />
-        </g>
-      </svg>
+      {/* The figure, turning a little about Polaris (the turn is on an HTML
+          wrapper: Chrome can run it on the GPU there, not on the <svg>) */}
+      <div className="absolute inset-0" style={{ transformOrigin: AT_POLARIS, animation: "circumpolar 46s ease-in-out infinite" }}>
+        <svg viewBox="0 0 120 120" className="block h-full w-full overflow-visible">
+          <g transform="translate(10 10)">
+            <AsterismG asterism={URSA_MINOR} lineOpacity={0.5} linesClassName="transition-[stroke-opacity] duration-700 group-hover/contact:[stroke-opacity:0.95]" />
+          </g>
+        </svg>
+      </div>
 
       {/* Polaris's halo, breathing */}
       <span

@@ -7,8 +7,9 @@
 /* ─── Design tokens: "Celestial Observatory" ──────────────────────────────────
    Dark  — an observatory at midnight: navy surfaces, ivory type, cream-gold
            moons and bronze suns (after the reference illustrations).
-   Light — an antique astronomical journal in morning light: parchment and
-           warm ivory, soft charcoal ink, antique gold and muted bronze.
+   Light — a vintage observatory journal: warm parchment (never white),
+           sepia-charcoal ink, antique gold engravings and bronze suns,
+           with visible paper mottling, grain and aged edges.
    Token names are shared by both themes, so components never branch on theme.
 
    paper/paper-2/card  surfaces            ink/mute/faint  text, strongest → softest
@@ -20,21 +21,24 @@
    --row-glow, --shadow-*, --btn-*, --selection-*. Components use these instead
    of hard-coded colours, so glows and shadows suit each theme.
 
-   Light-mode contrast on paper (#f3efe5): ink 12.3:1 · mute 5.3:1 · accent 5.5:1 · button 4.9:1. */
+   Light-mode contrast on paper (#eae2d0): ink 10.9:1 · mute 5.0:1 · accent 5.1:1 ·
+   faint 4.1:1 · button text 5.8:1. The brief's primary gold (#98703a) is the
+   engraving colour (moon): at 3.5:1 it's for lines, ornaments and large type,
+   not small text, which uses the deeper accent. */
 @theme {
-  --color-paper: #f3efe5;
-  --color-paper-2: #ece5d6;
-  --color-card: #f8f5ed;
-  --color-ink: #292b35;
-  --color-mute: #62616f;
-  --color-faint: #8d8778;
-  --color-line: #e6dcc7;
-  --color-accent: #7a5a30;
-  --color-accent-soft: #efe3cc;
-  --color-moon: #98743f;
-  --color-moon-soft: #f0d9a6;
-  --color-cream: #b49a70;
-  --color-bronze: #a07e4c;
+  --color-paper: #eae2d0;
+  --color-paper-2: #e2d7c1;
+  --color-card: #f0e9da;
+  --color-ink: #302b25;
+  --color-mute: #665d50;
+  --color-faint: #756b5a;
+  --color-line: #c7b58f;
+  --color-accent: #77572a;
+  --color-accent-soft: #e3d5b6;
+  --color-moon: #98703a;
+  --color-moon-soft: #e8d3a4;
+  --color-cream: #b18b51;
+  --color-bronze: #a9874f;
   --color-lavender: #6e6390;
   --color-dusty: #8797b3;
   --color-night: #10172b;
@@ -60,44 +64,53 @@
   --animate-glow: glow-pulse 6s ease-in-out infinite;
 }
 
-/* Light: the journal by day. */
+/* Light: the journal by day. Why the old sky was hard to see: everything was
+   gold at low opacity on near-white paper — stars at 30%, ornaments at 24%,
+   grain at 5%, and a parchment filter whose alpha left almost nothing. The
+   paper is now a warm parchment tone, ink and gold are deeper, and each layer
+   is tuned on its own: illustrations clearly drawn, textures still quiet. */
 :root {
   color-scheme: light;
-  --grain-opacity: 0.05;
-  --star-color: #8a7656;
-  --star-opacity: 0.3;
-  --ornament-opacity: 0.24;
+  --grain-opacity: 0.085;
+  --star-color: #6f5733;
+  --star-opacity: 0.52;
+  --ornament-opacity: 0.5;
   /* sky layers: atmospheric washes, gold dust, cursor constellations, parchment */
-  --nebula-a: rgba(196, 164, 112, 0.17);
-  --nebula-b: rgba(160, 126, 76, 0.1);
-  --nebula-c: rgba(222, 204, 168, 0.32);
-  --nebula-d: rgba(190, 150, 96, 0.1);
-  --dust: #a2814f;
-  --dust-opacity: 0.45;
-  --sky-line: rgba(138, 102, 52, 0.5);
-  --sky-halo: rgba(176, 138, 82, 0.32);
-  --meteor: #9a7a4a;
-  --parchment-opacity: 0.32;
-  --shimmer-hi: #b08d58;
-  --foil-a: #ead7ad;
-  --foil-b: #b8945a;
-  --foil-c: #7f6033;
+  --nebula-a: rgba(170, 132, 74, 0.2);
+  --nebula-b: rgba(128, 94, 48, 0.13);
+  --nebula-c: rgba(248, 241, 226, 0.55);
+  --nebula-d: rgba(176, 128, 64, 0.15);
+  --dust: #8a6633;
+  --dust-opacity: 0.62;
+  --sky-line: rgba(119, 87, 42, 0.58);
+  --sky-halo: rgba(168, 126, 64, 0.38);
+  --meteor: #86642f;
+  --parchment-opacity: 0.45;
+  --shimmer-hi: #9c7840;
+  /* the italic headline's antique-gold gradient: deep bronze → accent → light */
+  --headline-deep: #5e4320;
+  --foil-a: #e4cb94;
+  --foil-b: #ab8343;
+  --foil-c: #6f5126;
+  /* section textures (paper fibre, graticule…): drawn by day only */
+  --section-texture: 1;
+  --graticule: rgba(119, 87, 42, 0.09);
   /* effects */
-  --halo-core: rgba(176, 138, 82, 0.24);
-  --halo-edge: rgba(176, 138, 82, 0.07);
-  --star-glow: rgba(152, 116, 63, 0.45);
-  --star-glow-soft: rgba(152, 116, 63, 0.22);
-  --text-glow: rgba(152, 116, 63, 0.16);
-  --row-glow: rgba(152, 116, 63, 0.08);
-  --shadow-soft: rgba(92, 72, 40, 0.16);
-  --shadow-deep: rgba(92, 72, 40, 0.26);
-  --btn-bg: #8a6634;
-  --btn-hover: #73552a;
-  --btn-fg: #faf8f1;
-  --btn-shadow: rgba(115, 85, 42, 0.38);
-  --selection-bg: #e6d3ad;
-  --vignette: rgba(150, 118, 70, 0.11);
-  --selection-fg: #292b35;
+  --halo-core: rgba(168, 126, 64, 0.3);
+  --halo-edge: rgba(168, 126, 64, 0.1);
+  --star-glow: rgba(140, 102, 50, 0.5);
+  --star-glow-soft: rgba(140, 102, 50, 0.26);
+  --text-glow: rgba(140, 102, 50, 0.18);
+  --row-glow: rgba(140, 102, 50, 0.1);
+  --shadow-soft: rgba(74, 54, 26, 0.18);
+  --shadow-deep: rgba(74, 54, 26, 0.3);
+  --btn-bg: #7d5a2b;
+  --btn-hover: #694a22;
+  --btn-fg: #faf6ec;
+  --btn-shadow: rgba(105, 74, 34, 0.4);
+  --selection-bg: #dcc596;
+  --vignette: rgba(112, 84, 44, 0.22);
+  --selection-fg: #302b25;
 }
 
 /* Dark: the observatory at midnight (unchanged values). */
@@ -132,6 +145,9 @@
   --meteor: #f6e7c4;
   --parchment-opacity: 0;
   --shimmer-hi: #fff4d6;
+  --headline-deep: var(--color-accent);
+  --section-texture: 0;
+  --graticule: transparent;
   --foil-a: #fbe7a8;
   --foil-b: #dcae4c;
   --foil-c: #9a6a26;
@@ -396,7 +412,10 @@ body::after {
 
 /* Gold text with a slow travelling highlight. */
 @utility text-shimmer {
-  background-image: linear-gradient(100deg, var(--color-accent) 35%, var(--shimmer-hi) 50%, var(--color-accent) 65%);
+  /* At rest the words show the gradient's middle: deep bronze into gold, lit
+     toward the end; the highlight then sweeps across once. (At night the deep
+     stops are the accent itself, so the dark theme is unchanged.) */
+  background-image: linear-gradient(100deg, var(--headline-deep) 18%, var(--color-accent) 35%, var(--shimmer-hi) 50%, var(--color-accent) 65%, var(--headline-deep) 85%);
   background-size: 250% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -453,6 +472,63 @@ body::after {
   transition: opacity 0.6s ease;
 }
 
+/* ─── Section textures (by day; --section-texture is 0 at night) ───────────
+   Each section gets its own quiet treatment, laid behind its content and
+   faded out at its edges so it never reads as a box:
+     .texture-paper      About — warm paper grain and fibres
+     .texture-graticule  Stack — a fine star-chart graticule
+     .texture-archive    Certificates — the warm light of an archive table
+     .texture-warm       Contact — a soft lamp-lit glow */
+.texture-paper,
+.texture-graticule,
+.texture-archive,
+.texture-warm {
+  position: relative;
+  isolation: isolate;
+}
+.texture-paper::before,
+.texture-graticule::before,
+.texture-archive::before,
+.texture-warm::before {
+  content: "";
+  position: absolute;
+  inset: 0 -3rem;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--section-texture);
+  -webkit-mask-image: radial-gradient(ellipse 72% 62% at 50% 50%, #000 35%, transparent 78%);
+  mask-image: radial-gradient(ellipse 72% 62% at 50% 50%, #000 35%, transparent 78%);
+}
+.texture-paper::before {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.025 .5' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .31 0 0 0 0 .15 0 0 0 .9 -.52'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 60% 55% at 50% 45%, rgba(246, 238, 220, 0.55), transparent 75%);
+}
+.texture-graticule::before {
+  background-image:
+    linear-gradient(var(--graticule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--graticule) 1px, transparent 1px),
+    radial-gradient(circle at 50% 50%, transparent 0 239px, var(--graticule) 240px 241px, transparent 242px);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
+  background-position: center;
+}
+.texture-archive::before {
+  background-image:
+    radial-gradient(ellipse 55% 45% at 50% 58%, rgba(196, 160, 98, 0.2), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 46px, var(--graticule) 46px 47px);
+}
+.texture-warm::before {
+  background-image: radial-gradient(ellipse 50% 50% at 50% 45%, rgba(214, 178, 112, 0.22), transparent 72%);
+}
+
+/* The mount a certificate sits on in its card: a slightly deeper paper (by
+   day) or night sky, lit softly from the middle. */
+.certificate-mount {
+  background:
+    radial-gradient(120% 90% at 50% 42%, color-mix(in oklab, var(--color-card) 75%, transparent), transparent 78%),
+    var(--color-paper-2);
+}
+
 /* Theme switch (see ThemeToggle): the browser snapshots the page, the new
    theme is applied in one step, and the two snapshots cross-fade on the GPU —
    no per-element colour animation, so it stays smooth however large the page. */
@@ -460,6 +536,22 @@ body::after {
 ::view-transition-new(root) {
   animation-duration: 0.6s;
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* A moving glyph's wrapper (see GlyphSvg in Ornaments.tsx). It takes the
+   place and size the glyph's <svg> would have had; any utility on it still
+   wins (components sit below utilities), so h-full, hidden, absolute… apply. */
+@layer components {
+  .glyph {
+    display: inline-block;
+    width: var(--glyph-size);
+    height: var(--glyph-size);
+  }
+  .glyph > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 /* Sections out of view pause their animations (see PauseOffscreen). */

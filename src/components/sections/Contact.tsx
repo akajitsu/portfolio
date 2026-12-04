@@ -12,7 +12,7 @@ export default function Contact() {
   const hasEmail = /\S+@\S+\.\S+/.test(profile.email);
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="group/contact shell relative py-20 sm:py-28">
+    <section id="contact" aria-labelledby="contact-title" className="texture-warm group/contact shell relative py-20 sm:py-28">
       <SectionHeading
         id="contact-title"
         index={7}

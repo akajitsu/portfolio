@@ -15,6 +15,7 @@ import SpeedLines from "@/explore/components/experience/SpeedLines";
 import CameraController from "@/explore/components/experience/CameraController";
 import { LabelLayer, LabelProjector } from "@/explore/components/experience/DestinationLabels";
 import { LandmarkLabelLayer, LandmarkLabelProjector } from "@/explore/components/experience/LandmarkLabels";
+import CertificateArchive from "@/explore/components/experience/destinations/CertificateArchive";
 import ExperienceConstellation from "@/explore/components/experience/destinations/ExperienceConstellation";
 import FinalGateway from "@/explore/components/experience/destinations/FinalGateway";
 import KnowledgeNebula from "@/explore/components/experience/destinations/KnowledgeNebula";
@@ -107,6 +108,7 @@ export default function CelestialWorld({ onReady, onContextLost }: { onReady?: (
           </RegionGroup>
           <RegionGroup region="frontier">
             <ExperienceConstellation destination={destinationById.experience} />
+            <CertificateArchive destination={destinationById.experience} />
             <RegionNebula region="frontier" />
             <AsteroidBelt region="frontier" />
           </RegionGroup>

@@ -12,7 +12,11 @@ import {
 } from "@/components/celestial/Ornaments";
 import { cn } from "@/lib/utils";
 
-/** `anim` animates the whole small SVG (a GPU layer), never shapes inside it. */
+/**
+ * `anim` animates the whole small drawing (a GPU layer), never shapes inside
+ * it — through an HTML wrapper, since Chrome can't run a looping transform on
+ * an <svg> element on the GPU.
+ */
 type Item = { w: number; box: string; tone: string; node: ReactNode; anim?: string };
 
 // One "repeat" of the pattern illustration, laid out in a line.
@@ -34,11 +38,20 @@ const ITEMS: Item[] = [
 function Row() {
   return (
     <div className="flex shrink-0 items-center gap-12 pr-12 sm:gap-16 sm:pr-16">
-      {ITEMS.map((it, i) => (
-        <svg key={i} viewBox={it.box} width={it.w} height={(it.w * Number(it.box.split(" ")[3])) / Number(it.box.split(" ")[2])} className={cn("shrink-0 overflow-visible", it.tone, it.anim)}>
-          {it.node}
-        </svg>
-      ))}
+      {ITEMS.map((it, i) => {
+        const h = (it.w * Number(it.box.split(" ")[3])) / Number(it.box.split(" ")[2]);
+        return it.anim ? (
+          <span key={i} className={cn("block shrink-0", it.tone, it.anim)} style={{ width: it.w, height: h }}>
+            <svg viewBox={it.box} width={it.w} height={h} className="block overflow-visible">
+              {it.node}
+            </svg>
+          </span>
+        ) : (
+          <svg key={i} viewBox={it.box} width={it.w} height={h} className={cn("shrink-0 overflow-visible", it.tone)}>
+            {it.node}
+          </svg>
+        );
+      })}
     </div>
   );
 }

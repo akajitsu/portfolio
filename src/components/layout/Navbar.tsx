@@ -139,16 +139,9 @@ export default function Navbar() {
             </ul>
           </nav>
 
+          {/* The theme toggle stands on its own here: the way into the 3D
+              portfolio is the hero's "Explore 3D Portfolio" button. */}
           <div className="flex items-center gap-2">
-            {/* The 3D exploration of the same portfolio. */}
-            <Link
-              href="/explore"
-              aria-label="Explore the universe: the 3D version of this portfolio"
-              className="group flex h-10 items-center gap-2 rounded-full border border-moon/35 bg-card/85 px-3 text-[0.8125rem] font-semibold tracking-[0.02em] text-accent transition-[border-color,box-shadow] duration-500 hover:border-moon hover:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-moon)_12%,transparent)] max-sm:w-10 max-sm:justify-center max-sm:px-0"
-            >
-              <EightStar size={16} className="shrink-0 transition-transform duration-700 ease-out-expo group-hover:rotate-45" />
-              <span className="max-sm:hidden">Explore</span>
-            </Link>
             <ThemeToggle />
             <button
               ref={menuButton}
@@ -225,22 +218,6 @@ export default function Navbar() {
                   );
                 })}
               </ul>
-              <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.6, ease, delay: 0.12 + navigation.length * 0.05 }}
-                className="mt-8"
-              >
-                <Link
-                  href="/explore"
-                  onClick={() => setOpen(false)}
-                  className="inline-flex items-center gap-3 rounded-full border border-moon/40 px-5 py-3 text-base font-semibold text-accent"
-                >
-                  <EightStar size={16} />
-                  Explore the universe
-                </Link>
-              </motion.div>
             </nav>
             <motion.p
               initial={{ opacity: 0 }}

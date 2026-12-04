@@ -14,7 +14,7 @@ const LUNATION = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
 export default function About() {
   const notes = profile.aboutBlocks.length;
   return (
-    <section id="about" aria-labelledby="about-title" className="shell relative py-20 sm:py-28">
+    <section id="about" aria-labelledby="about-title" className="texture-paper shell relative py-20 sm:py-28">
       <SectionHeading id="about-title" index={3} eyebrow="Profile" title="About me" />
 
       <div className="mt-14 grid gap-14 lg:grid-cols-12">

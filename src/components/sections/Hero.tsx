@@ -75,8 +75,9 @@ export default function Hero() {
             <Button href="#work" icon={<ArrowDown size={16} />}>
               Explore my work
             </Button>
-            <Button href="/explore" variant="secondary" icon={<EightStar size={15} />}>
-              Explore the universe
+            {/* The one way into the 3D version of this portfolio, beside the portrait */}
+            <Button href="/explore" variant="secondary" icon={<EightStar size={15} className="transition-transform duration-700 ease-out-expo group-hover/btn:rotate-45" />}>
+              Explore 3D Portfolio
             </Button>
             <Button href="#about" variant="secondary">
               About me

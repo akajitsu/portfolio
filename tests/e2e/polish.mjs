@@ -149,7 +149,7 @@ async function open(context, query, { wait = true } = {}) {
   const playing = () => page.evaluate(() => window.__contexts.some((c) => c.state === "running"));
   const states = () => page.evaluate(() => window.__contexts.map((c) => c.state).join(", ") || "none");
   const into = async () => {
-    await page.getByRole("link", { name: /Explore the universe/ }).first().click({ timeout: 60000 });
+    await page.getByRole("link", { name: /Explore 3D Portfolio/ }).first().click({ timeout: 60000 });
     await page.waitForURL((u) => new URL(u).pathname === "/explore", { timeout: 60000 });
     await page.waitForTimeout(2500);
   };

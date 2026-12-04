@@ -135,9 +135,12 @@ function Chart({ layout, projects, coords, lit, reduce, shown, onJump, onLight, 
           className={cn("absolute text-moon transition-opacity duration-[1400ms]", shown ? "opacity-100" : "opacity-0")}
           style={{ left: pct(w - 41.5, w), top: pct(26.5, h), width: pct(15, w), aspectRatio: "1" }}
         >
-          <svg viewBox="-50 -50 100 100" className="animate-spin-slow block h-full w-full overflow-visible">
-            <CompassG />
-          </svg>
+          {/* Turned by an HTML wrapper, which Chrome animates on the GPU (an <svg> it can't) */}
+          <div className="animate-spin-slow h-full w-full">
+            <svg viewBox="-50 -50 100 100" className="block h-full w-full overflow-visible">
+              <CompassG />
+            </svg>
+          </div>
         </div>
         {/* Drifting motes */}
         {motes.map((m, i) => (
@@ -322,14 +325,15 @@ function Chart({ layout, projects, coords, lit, reduce, shown, onJump, onLight, 
                         style={{ animation: `breathe ${5.5 + i * 1.6}s ease-in-out ${-i * 2.2}s infinite` }}
                       />
                     </span>
-                    {/* Turning ring */}
-                    <svg
+                    {/* Turning ring (turned by an HTML wrapper, so it runs on the GPU) */}
+                    <span
                       aria-hidden="true"
-                      viewBox="0 0 64 64"
                       className={cn("absolute inset-0 animate-spin-slow transition-opacity duration-700", on ? "opacity-95" : "opacity-45 group-hover/star:opacity-80")}
                     >
-                      <circle cx="32" cy="32" r="29" fill="none" stroke="var(--color-moon)" strokeWidth="0.8" strokeDasharray="1.5 5" strokeLinecap="round" />
-                    </svg>
+                      <svg viewBox="0 0 64 64" className="block h-full w-full">
+                        <circle cx="32" cy="32" r="29" fill="none" stroke="var(--color-moon)" strokeWidth="0.8" strokeDasharray="1.5 5" strokeLinecap="round" />
+                      </svg>
+                    </span>
                     <span
                       aria-hidden="true"
                       className={cn(

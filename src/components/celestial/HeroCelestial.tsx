@@ -129,12 +129,17 @@ export default function HeroCelestial({ src, alt, name, objectPosition = "50% 30
           className="absolute inset-0"
           style={{ transformOrigin: SUN_ORIGIN }}
         >
-          <svg viewBox="0 0 520 680" className="animate-spin-slow absolute inset-0 h-full w-full overflow-visible text-moon" style={{ transformOrigin: SUN_ORIGIN }}>
-            <path d={FINE_RAYS} stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
-          </svg>
-          <svg viewBox="0 0 520 680" className="animate-spin-reverse absolute inset-0 h-full w-full overflow-visible text-bronze" style={{ transformOrigin: SUN_ORIGIN }}>
-            <path d={BOLD_RAYS} fill="currentColor" />
-          </svg>
+          {/* The turning is on an HTML wrapper: Chrome can only run it on the GPU there, not on the <svg> itself */}
+          <div className="animate-spin-slow absolute inset-0 text-moon" style={{ transformOrigin: SUN_ORIGIN }}>
+            <svg viewBox="0 0 520 680" className="block h-full w-full overflow-visible">
+              <path d={FINE_RAYS} stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" opacity="0.85" />
+            </svg>
+          </div>
+          <div className="animate-spin-reverse absolute inset-0 text-bronze" style={{ transformOrigin: SUN_ORIGIN }}>
+            <svg viewBox="0 0 520 680" className="block h-full w-full overflow-visible">
+              <path d={BOLD_RAYS} fill="currentColor" />
+            </svg>
+          </div>
         </motion.div>
 
         {/* The still drawing: arch, motto, foil disc and rings. The arch's legs

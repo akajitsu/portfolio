@@ -596,6 +596,19 @@ html[data-cursor="celestial"] .astra-root * {
 html[data-cursor="celestial"] .astra-root :is(input:not([type]), input[type="text"], input[type="email"], input[type="search"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"], textarea, [contenteditable="true"]) {
   cursor: text;
 }
+/* A modal window (a certificate) sits in the browser's top layer, above the
+   celestial cursor: inside it the system cursor comes back, and the celestial
+   one steps aside until it closes. */
+html[data-cursor="celestial"] .astra-root dialog[open],
+html[data-cursor="celestial"] .astra-root dialog[open] * {
+  cursor: auto;
+}
+html[data-cursor="celestial"] .astra-root dialog[open] :is(a[href], button) {
+  cursor: pointer;
+}
+html:has(.astra-root dialog[open]) .astra-cursor {
+  visibility: hidden;
+}
 
 /* Reduced motion: the device's setting, unless the visitor chose otherwise in
    the pause menu (<html data-motion="reduce" | "full">, see useReducedMotionSync). */

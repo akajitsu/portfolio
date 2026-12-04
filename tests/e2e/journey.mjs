@@ -302,12 +302,13 @@ for (const [name, viewport, q] of [["13-arrival-mobile", { width: 390, height: 8
     projects: ["BeanZz", "Memory Shelf"].filter((p) => !document.body.innerText.includes(p)),
     mail: !!document.querySelector('a[href^="mailto:"]'),
     resume: !!document.querySelector('a[href="/documents/resume.pdf"]'),
-    explore: !!document.querySelector('header a[href="/explore"]') && !!document.querySelector('main a[href="/explore"]'),
+    // One way in, the hero's "Explore 3D Portfolio" beside the portrait; none in the header.
+    explore: !document.querySelector('header a[href^="/explore"]') && document.querySelectorAll('a[href="/explore"]').length === 1 && document.querySelector('main a[href="/explore"]')?.textContent.trim() === "Explore 3D Portfolio",
     imgsBroken: [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length,
   }));
   check("the portfolio has every section", info.sections.length === 0 && /Jared/.test(info.h1 ?? ""), info.sections.length ? `missing: ${info.sections.join(", ")}` : `h1 "${info.h1}"`);
   check("the portfolio lists both projects", info.projects.length === 0, info.projects.length ? `missing: ${info.projects}` : "BeanZz, Memory Shelf");
-  check("email + resume links, a way into the universe, no broken images", info.mail && info.resume && info.explore && info.imgsBroken === 0, JSON.stringify(info));
+  check("email + resume links, one way into the universe (the hero's), no broken images", info.mail && info.resume && info.explore && info.imgsBroken === 0, JSON.stringify(info));
   await page.screenshot({ path: `${outDir}/10-portfolio.png`, fullPage: false });
   check("no console errors", logs.length === 0, logs.join(" | ") || "clean");
   await context.close();

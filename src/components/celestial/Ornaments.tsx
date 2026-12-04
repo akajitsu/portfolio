@@ -38,8 +38,35 @@ export function crescentPath(cx: number, cy: number, r: number, d: number, r2: n
   return `M${i2}A${r} ${r} 0 1 0 ${i1}A${r2} ${r2} 0 0 1 ${i2}Z`;
 }
 
-function svgProps(size: number, className: string | undefined, rest: SVGProps<SVGSVGElement>, box = "-50 -50 100 100") {
-  return { width: size, height: size, viewBox: box, "aria-hidden": true, focusable: false, className, ...rest } as const;
+/** An `animate-…` utility (with or without a variant prefix). */
+const ANIMATED = /(^|\s|:)animate-/;
+
+/**
+ * The <svg> of an HTML glyph component. A glyph that moves (an `animate-…`
+ * class, or an animation in its style) gets a <span> wrapper that carries its
+ * classes, style and animation, and the drawing inside it holds still: Chrome
+ * can't run a looping transform on an <svg> element on the GPU. It animates
+ * it on the main thread, every frame, and each of those frames re-styles every
+ * other animated element on the page too. On an HTML element the same loop
+ * runs on the GPU. The wrapper takes the svg's place and size (see .glyph in
+ * globals.css), so nothing moves.
+ */
+function GlyphSvg({ size, box = "-50 -50 100 100", className, style, children, ...rest }: SVGProps<SVGSVGElement> & { size: number; box?: string }) {
+  const moving = ANIMATED.test(className ?? "") || !!style?.animation || !!style?.animationName;
+  if (!moving) {
+    return (
+      <svg width={size} height={size} viewBox={box} aria-hidden focusable={false} className={className} style={style} {...rest}>
+        {children}
+      </svg>
+    );
+  }
+  return (
+    <span aria-hidden="true" className={cn("glyph", className)} style={{ ["--glyph-size" as string]: `${size}px`, ...style }}>
+      <svg width={size} height={size} viewBox={box} aria-hidden focusable={false} className={/(^|\s)overflow-visible(\s|$)/.test(className ?? "") ? "overflow-visible" : undefined} {...rest}>
+        {children}
+      </svg>
+    </span>
+  );
 }
 
 // ─── Stars ───────────────────────────────────────────────────────────────────
@@ -69,10 +96,10 @@ export const EIGHT_STAR_G = { solid: STAR_G.solid, light: STAR_G.light };
 
 export function EightStar({ size = 16, className, ...rest }: Svg) {
   return (
-    <svg {...svgProps(size, className, rest, "0 0 24 24")} fill="currentColor">
+    <GlyphSvg size={size} box="0 0 24 24" className={className} {...rest} fill="currentColor">
       <path d={STAR.solid} />
       <path d={STAR.light} opacity={0.45} />
-    </svg>
+    </GlyphSvg>
   );
 }
 
@@ -93,9 +120,9 @@ export const SPARKLE_G = "M0 -48C2.9 -20 13 -9.6 48 0 13 9.6 2.9 20 0 48 -2.9 20
 
 export function Sparkle({ size = 12, className, ...rest }: Svg) {
   return (
-    <svg {...svgProps(size, className, rest, "0 0 24 24")} fill="currentColor">
+    <GlyphSvg size={size} box="0 0 24 24" className={className} {...rest} fill="currentColor">
       <path d={SPARKLE_PATH} />
-    </svg>
+    </GlyphSvg>
   );
 }
 
@@ -105,9 +132,9 @@ export const CRESCENT_PATH = "M11.3 3.028A9 9 0 1 0 20.418 15.184A7.6 7.6 0 0 1 
 
 export function Crescent({ size = 16, className, ...rest }: Svg) {
   return (
-    <svg {...svgProps(size, className, rest, "0 0 24 24")} fill="currentColor">
+    <GlyphSvg size={size} box="0 0 24 24" className={className} {...rest} fill="currentColor">
       <path d={CRESCENT_PATH} />
-    </svg>
+    </GlyphSvg>
   );
 }
 
@@ -208,14 +235,14 @@ const SUN_RAYS_FINE = rays(12, 12, 6.4, 8.2, 8.2, 3, 8);
 /** Celestial sun icon: a ringed disc with alternating long and short engraved rays. */
 export function SunGlyph({ size = 16, className, ...rest }: Svg) {
   return (
-    <svg {...svgProps(size, className, rest, "0 0 24 24")}>
+    <GlyphSvg size={size} box="0 0 24 24" className={className} {...rest}>
       <g className="sun-rays" style={{ transformOrigin: "12px 12px" }}>
         <path d={SUN_RAYS} fill="currentColor" />
         <path d={SUN_RAYS_FINE} fill="currentColor" opacity={0.5} transform="rotate(22.5 12 12)" />
       </g>
       <circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" strokeWidth="1.3" />
       <circle cx="12" cy="12" r="1.9" fill="currentColor" />
-    </svg>
+    </GlyphSvg>
   );
 }
 
@@ -245,12 +272,12 @@ export function SunBurstG({ className, style, spin = false }: G & { spin?: boole
   );
 }
 
-/** `spin` turns the whole icon — a GPU layer — rather than repainting the rays inside it. */
+/** `spin` turns the whole icon — a GPU layer (see GlyphSvg) — rather than repainting the rays inside it. */
 export function SunBurst({ size = 40, className, spin, ...rest }: Svg & { spin?: boolean }) {
   return (
-    <svg {...svgProps(size, cn(className, spin && "animate-spin-slow"), rest)}>
+    <GlyphSvg size={size} className={cn(className, spin && "animate-spin-slow")} {...rest}>
       <SunBurstG />
-    </svg>
+    </GlyphSvg>
   );
 }
 
@@ -341,9 +368,9 @@ export function MoonPhaseG({ phase, r = 40, className, style }: G & { phase: num
 
 export function MoonPhase({ phase, size = 16, className, ...rest }: Svg & { phase: number }) {
   return (
-    <svg {...svgProps(size, className, rest, "-44 -44 88 88")}>
+    <GlyphSvg size={size} box="-44 -44 88 88" className={className} {...rest}>
       <MoonPhaseG phase={phase} />
-    </svg>
+    </GlyphSvg>
   );
 }
 
@@ -397,9 +424,9 @@ export function CompassRoseG({ className, style, letters = true }: G & { letters
 
 export function CompassRose({ size = 120, className, letters, ...rest }: Svg & { letters?: boolean }) {
   return (
-    <svg {...svgProps(size, className, rest, "-60 -60 120 120")}>
+    <GlyphSvg size={size} box="-60 -60 120 120" className={className} {...rest}>
       <CompassRoseG letters={letters} />
-    </svg>
+    </GlyphSvg>
   );
 }
 

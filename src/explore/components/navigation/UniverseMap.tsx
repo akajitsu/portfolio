@@ -1,13 +1,15 @@
 "use client";
 
-import { ArrowLeft, Crosshair, Navigation, ScanSearch, X, Zap } from "lucide-react";
+import { ArrowLeft, Award, Crosshair, Navigation, ScanSearch, X, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { countByKind, discoveries } from "@/explore/data/discoveries";
 import { destinationById, destinations, routeOrder, WORLD_CENTER, WORLD_RADIUS } from "@/explore/data/destinations";
 import { regionById, regionKicker, regionOf, regions } from "@/explore/data/regions";
 import { landmarkCount, worlds } from "@/explore/data/worlds";
+import { certificates } from "@/explore/data/achievements";
 import { useDialogFocus } from "@/explore/hooks/useDialogFocus";
+import { ARCHIVE_ITEM } from "@/explore/lib/interactables";
 import { EASE } from "@/explore/lib/motion";
 import { nearestRegion } from "@/explore/lib/regionMath";
 import { ship } from "@/explore/lib/ship";
@@ -198,6 +200,14 @@ function MapDialog() {
   const secretsHere = discoveries.filter((d) => d.region === region.id);
   const secretsFoundHere = secretsHere.filter((d) => found.includes(d.id)).length;
   const canJump = isVisited && !inRegion;
+
+  // The Certificate Archive, a short cut from anywhere: open it if the ship is
+  // there, otherwise go there (jumping, if its system has been visited) and
+  // open it on arrival.
+  const archiveRegion = regionOf.experience;
+  const archiveHere = near === "experience";
+  const archiveJump = visited.includes(archiveRegion.id) && currentRegion !== archiveRegion.id;
+  const openArchive = () => goTo("experience", { destination: "experience", item: ARCHIVE_ITEM }, archiveJump ? { jump: true } : undefined);
 
   const zoomTo = (id: RegionId | null) => {
     setZoomed(id);
@@ -410,6 +420,16 @@ function MapDialog() {
                   ? "Travel here flies you there on autopilot. Fast travel jumps straight there. Set course marks it, so you can fly there yourself."
                   : "Travel here flies you there on autopilot. Set course marks it, so you can fly there yourself. Once you've visited a system, you can fast travel back to it."}
             </p>
+          </div>
+          <div className="mt-6 border-t border-gold/15 pt-5">
+            <p className="astra-eyebrow text-cream/50">Certificate Archive</p>
+            <p className="mt-1 text-sm text-cream/60">
+              {certificates.length === 1 ? "1 certificate" : `${certificates.length} certificates`}, kept in a floating observatory beside the Constellation of Experience.
+            </p>
+            <button type="button" onClick={openArchive} className="astra-button mt-3">
+              <Award aria-hidden="true" className="h-4 w-4" />
+              {archiveHere ? "Open the archive" : archiveJump ? "Jump to the archive" : "Take me to the archive"}
+            </button>
           </div>
           <JourneyTally found={found} visited={visited.length} />
         </motion.aside>
