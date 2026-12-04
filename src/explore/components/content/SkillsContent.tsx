@@ -1,4 +1,5 @@
 import TechMark from "@/explore/components/content/TechMark";
+import { resumeCopy, resumeProfile } from "@/explore/data/resume";
 import { skillCategories } from "@/explore/data/skills";
 import { cn, isUsableLink } from "@/explore/lib/utils";
 
@@ -10,7 +11,10 @@ type Props = {
   headingLevel?: 3 | 4;
 };
 
-/** Skills grouped by category, each with its logo or monogram and an honest level. */
+/**
+ * Skills grouped by category, each with its logo or monogram and an honest
+ * level — then the soft skills (src/data/resume.ts), listed without ratings.
+ */
 export default function SkillsContent({ selected, onSelect, headingLevel = 3 }: Props) {
   const Heading = `h${headingLevel}` as const;
   return (
@@ -62,6 +66,18 @@ export default function SkillsContent({ selected, onSelect, headingLevel = 3 }: 
             </section>
           );
         })}
+      {resumeProfile.softSkills.length > 0 && (
+        <section id="skills-soft" className="astra-entry">
+          <Heading className="font-display text-lg font-bold text-cream">{resumeCopy.softSkillsTitle}</Heading>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {resumeProfile.softSkills.map((skill) => (
+              <li key={skill} className="rounded-full border border-gold/30 bg-midnight/30 px-3 py-1 text-[0.78rem] leading-snug text-champagne">
+                {skill}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

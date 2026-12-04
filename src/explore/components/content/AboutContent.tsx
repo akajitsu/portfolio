@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect } from "react";
 import GamesContent from "@/explore/components/content/GamesContent";
 import { profile } from "@/explore/data/profile";
+import { resumeProfile } from "@/explore/data/resume";
 import { useWorld } from "@/explore/store/world";
 import type { ResumeInfo } from "@/lib/resume";
 
@@ -74,7 +75,28 @@ export default function AboutContent({ resume, showGreeting = true, focus }: { r
           <div key={block.label}>
             <dt className="astra-eyebrow">{block.label}</dt>
             <dd className={block.placeholder ? "astra-body mt-1.5 text-cream/40" : "astra-body mt-1.5"}>
-              {block.placeholder ? "More soon." : block.body}
+              {block.placeholder || (!block.body && !block.statement) ? (
+                "More soon."
+              ) : (
+                <>
+                  {/* A stated principle, set apart on a gold rule */}
+                  {block.statement && (
+                    <p className="mb-3 border-l-2 border-gold/70 pl-3.5 font-display text-lg font-bold italic leading-snug text-champagne">&ldquo;{block.statement}&rdquo;</p>
+                  )}
+                  {block.heading && <p className="mb-1.5 font-semibold text-cream">{block.heading}</p>}
+                  {block.body && <p>{block.body}</p>}
+                  {block.items && block.items.length > 0 && (
+                    <ul className="mt-2.5 space-y-1.5">
+                      {block.items.map((item) => (
+                        <li key={item} className="flex gap-3">
+                          <span aria-hidden="true" className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rotate-45 bg-gold/80" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
             </dd>
           </div>
         ))}
@@ -95,16 +117,21 @@ export default function AboutContent({ resume, showGreeting = true, focus }: { r
       )}
 
       {resume.available && (
-        <div className="flex flex-wrap items-center gap-3">
-          <a href={resume.href} target="_blank" rel="noopener noreferrer" className="astra-button">
-            <FileText aria-hidden="true" className="h-4 w-4" />
-            View resume
-          </a>
-          <a href={resume.href} download={resume.downloadName} className="astra-button astra-button--quiet">
-            <Download aria-hidden="true" className="h-4 w-4" />
-            Download PDF
-          </a>
-          {resume.lastUpdated && <span className="text-xs text-cream/45">Updated {resume.lastUpdated}</span>}
+        <div id="about-resume" className="rounded-2xl border border-gold/20 bg-midnight/40 p-4">
+          <p className="astra-eyebrow">Resume</p>
+          <p className="mt-2 font-display text-lg font-bold leading-tight text-cream">{resumeProfile.name}</p>
+          <p className="mt-0.5 text-sm text-champagne">{resumeProfile.headline}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <a href={resume.href} target="_blank" rel="noopener noreferrer" className="astra-button">
+              <FileText aria-hidden="true" className="h-4 w-4" />
+              View resume
+              <span className="sr-only">(PDF, opens in a new tab)</span>
+            </a>
+            <a href={resume.href} download={resume.downloadName} className="astra-button astra-button--quiet">
+              <Download aria-hidden="true" className="h-4 w-4" />
+              Download PDF
+            </a>
+          </div>
         </div>
       )}
 

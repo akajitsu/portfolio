@@ -101,7 +101,32 @@ export default function About() {
                 </span>
                 {b.label}
               </dt>
-              <dd className="leading-relaxed text-mute">{b.placeholder || !b.body ? <span className="italic text-faint">More on this soon.</span> : b.body}</dd>
+              <dd className="leading-relaxed text-mute">
+                {b.placeholder || (!b.body && !b.statement) ? (
+                  <span className="italic text-faint">More on this soon.</span>
+                ) : (
+                  <>
+                    {/* A stated principle: set apart, a little larger, on a gold rule */}
+                    {b.statement && (
+                      <p className="mb-4 border-l-2 border-moon/70 pl-4 font-display text-[1.3rem] font-medium italic leading-snug text-ink sm:text-[1.45rem]">
+                        &ldquo;{b.statement}&rdquo;
+                      </p>
+                    )}
+                    {b.heading && <p className="mb-2 font-semibold text-ink">{b.heading}</p>}
+                    {b.body && <p>{b.body}</p>}
+                    {b.items && b.items.length > 0 && (
+                      <ul className="mt-3 space-y-1.5">
+                        {b.items.map((item) => (
+                          <li key={item} className="flex items-baseline gap-2.5">
+                            <Sparkle size={8} className="shrink-0 translate-y-[0.5px] text-moon" />
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                )}
+              </dd>
               <DrawRule className="absolute inset-x-0 bottom-0" delay={0.15 + i * 0.08} />
             </FadeIn>
           ))}

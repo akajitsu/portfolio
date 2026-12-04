@@ -196,7 +196,8 @@ for (const how of ["button", "Escape"]) {
   await page.waitForTimeout(1800);
   await page.screenshot({ path: `${outDir}/8-about-panel.png` });
   const about = await page.evaluate(() => document.querySelector('[role="dialog"]')?.innerText ?? "");
-  check("About shows real content, placeholders as 'More soon'", about.includes("Hi, I'm Jared.") && about.includes("More soon.") && !about.includes("TODO"), `${about.length} chars`);
+  // Every About note is written now (unwritten ones would read "More soon.").
+  check("About shows real content: philosophy, learning, no TODOs", about.includes("Hi, I'm Jared.") && about.includes("AI Accelerates Execution; Humans Own the Judgment") && about.includes("Large Language Models (LLMs) and Prompting Techniques") && !about.includes("TODO"), `${about.length} chars`);
   check("About includes Games I love", /Games I love/i.test(about) && about.includes("Hollow Knight"), /Games I love/i.test(about) ? "present" : "missing");
   check("no console errors", logs.length === 0, logs.join(" | ") || "clean");
   await context.close();
@@ -301,7 +302,7 @@ for (const [name, viewport, q] of [["13-arrival-mobile", { width: 390, height: 8
     sections: ["work", "certificates", "about", "resume", "stack", "contact"].filter((id) => !document.getElementById(id)),
     projects: ["BeanZz", "Memory Shelf"].filter((p) => !document.body.innerText.includes(p)),
     mail: !!document.querySelector('a[href^="mailto:"]'),
-    resume: !!document.querySelector('a[href="/documents/resume.pdf"]'),
+    resume: !!document.querySelector('a[href="/resume.pdf"]'),
     // One way in, the hero's "Explore 3D Portfolio" beside the portrait; none in the header.
     explore: !document.querySelector('header a[href^="/explore"]') && document.querySelectorAll('a[href="/explore"]').length === 1 && document.querySelector('main a[href="/explore"]')?.textContent.trim() === "Explore 3D Portfolio",
     imgsBroken: [...document.images].filter((i) => i.complete && i.naturalWidth === 0).length,

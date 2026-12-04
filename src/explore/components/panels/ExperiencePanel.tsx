@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import AchievementsActivities from "@/explore/components/content/AchievementsActivities";
 import AchievementsList from "@/explore/components/content/AchievementsList";
 import ExperienceTimeline from "@/explore/components/content/ExperienceTimeline";
 import { ARCHIVE_ITEM } from "@/explore/lib/interactables";
@@ -8,8 +9,9 @@ import { useWorld } from "@/explore/store/world";
 
 /**
  * The Constellation of Experience: the whole journey, with the chosen star
- * highlighted, and the Certificate Archive beneath it (opened at the archive
- * when arriving from the archive itself, or from the map).
+ * highlighted; achievements & extracurricular activities; and the Certificate
+ * Archive (opened at the archive when arriving from the archive itself, or
+ * from the map).
  */
 export default function ExperiencePanel({ item }: { item?: string }) {
   const openPanel = useWorld((s) => s.openPanel);
@@ -25,6 +27,7 @@ export default function ExperiencePanel({ item }: { item?: string }) {
   return (
     <div ref={root}>
       <ExperienceTimeline selected={selected} onSelect={(i) => openPanel({ destination: "experience", item: String(i) })} />
+      <AchievementsActivities />
       <AchievementsList highlighted={archive} />
     </div>
   );

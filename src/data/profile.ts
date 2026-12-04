@@ -1,5 +1,18 @@
 import type { Social } from "@/types";
 
+/** One note in the About section (see `aboutBlocks`). */
+export type AboutBlock = {
+  label: string;
+  body: string;
+  placeholder?: boolean;
+  /** A line set apart and emphasised (shown exactly as written). */
+  statement?: string;
+  /** What the block is about, shown above the body. */
+  heading?: string;
+  /** A short list shown after the body. */
+  items?: string[];
+};
+
 // ─────────────────────────────────────────────────────────────────────────────
 //  YOUR PROFILE — edit everything about you here. Components only read this.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -61,6 +74,8 @@ export const profile = {
    * About blocks. Set `placeholder: true` on any block you haven't written yet —
    * visitors see a subtle "more soon" state instead of instructions or fake text.
    * When you're ready, write the `body` and remove `placeholder`.
+   * Optional: `statement` (a line set apart and emphasised, e.g. a philosophy),
+   * `heading` (the block's subject) and `items` (a short list after the body).
    */
   aboutBlocks: [
     {
@@ -77,29 +92,36 @@ export const profile = {
     },
     {
       label: "Development philosophy",
-      // TODO: a few sentences on how you like to build — what you care about in code and design.
-      body: "",
-      placeholder: true,
+      statement: "AI Accelerates Execution; Humans Own the Judgment",
+      body: "I use AI to move faster: to research, try ideas, and get to working code sooner. But deciding what to build, and whether a solution is right, stays with me. I want to understand every piece I ship rather than trust output I can't explain. Creativity, critical thinking, problem-solving and responsibility for the result are still human work. AI should extend what I can do, not replace my understanding of it.",
     },
     {
       label: "Currently learning",
-      // TODO: what you're learning right now — languages, frameworks, or concepts.
-      body: "",
-      placeholder: true,
+      heading: "Large Language Models (LLMs) and Prompting Techniques",
+      body: "An ongoing part of my studies, one step at a time:",
+      items: [
+        "Understanding how Large Language Models work",
+        "Exploring practical applications of LLMs",
+        "Learning effective prompting techniques",
+        "Improving AI-assisted development workflows",
+        "Learning to communicate instructions to AI systems effectively",
+        "Understanding the strengths and limitations of AI tools",
+      ],
     },
-  ] as { label: string; body: string; placeholder?: boolean }[],
+  ] as AboutBlock[],
 
   // Resume ───────────────────────────────────────────────────────────────────
   resume: {
     /**
-     * Drop your PDF at /public/documents/resume.pdf — the site detects it
-     * automatically and enables the View / Download buttons and the preview.
+     * The official resume: the PDF exported from Canva, at /public/resume.pdf.
+     * The site detects it automatically and enables the View / Download
+     * buttons and the preview, here and in the 3D universe. To update it,
+     * replace that file (same name). The old /documents/resume.pdf address
+     * redirects here (next.config.ts).
      */
-    path: "/documents/resume.pdf",
+    path: "/resume.pdf",
     /** File name used when someone downloads it. */
-    downloadName: "Jared-Resume.pdf",
-    /** e.g. "November 2026". Leave empty to hide. */
-    lastUpdated: "November 2026",
+    downloadName: "Jared-Lo-Resume.pdf",
   },
 
   // SEO ──────────────────────────────────────────────────────────────────────

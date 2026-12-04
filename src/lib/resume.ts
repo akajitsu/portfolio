@@ -7,7 +7,6 @@ export type ResumeInfo = {
   available: boolean;
   href: string;
   downloadName: string;
-  lastUpdated?: string;
 };
 
 /**
@@ -16,8 +15,8 @@ export type ResumeInfo = {
  * missing file.
  */
 export function getResumeInfo(): ResumeInfo {
-  const { path: href, downloadName, lastUpdated } = profile.resume;
-  const base = { href, downloadName, lastUpdated: lastUpdated || undefined };
+  const { path: href, downloadName } = profile.resume;
+  const base = { href, downloadName };
   try {
     const file = path.join(process.cwd(), "public", href.replace(/^\/+/, ""));
     const stat = fs.statSync(file);
