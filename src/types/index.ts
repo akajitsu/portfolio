@@ -120,6 +120,8 @@ export type Certificate = {
   path?: string;
   /** The kind of credential, e.g. "Student Level Credential". */
   credential?: string;
+  /** The certificate's own ID, as printed on it. */
+  credentialId?: string;
   /** The name printed on the certificate. */
   recipient?: string;
   /** One or two sentences about it. */

@@ -21,8 +21,9 @@ export default function Hero() {
   const resume = getResumeInfo();
   const firstRole = profile.roles[0] ?? "";
 
+  // hero-recede: the hero fades and steps back as you scroll into the details (globals.css).
   return (
-    <section id="home" aria-label="Introduction" className="group/hero relative isolate overflow-x-clip pb-24 pt-28 sm:pt-32 lg:flex lg:min-h-[100svh] lg:items-center">
+    <section id="home" aria-label="Introduction" className="hero-recede group/hero relative isolate overflow-x-clip pb-24 pt-28 sm:pt-32 lg:flex lg:min-h-[100svh] lg:items-center">
       {/* A small constellation that brightens while you're in the hero */}
       <Constellation
         {...NORTH}

@@ -29,7 +29,7 @@ export const profile = {
   headline: ["Developer, creator", "& problem solver."],
   tagline: "Building digital experiences through code, creativity, and experimentation.",
   intro:
-    "I'm learning programming and web development. I know the basics of C++, Java, JavaScript, HTML and CSS, and I'm building my first projects.",
+    "I'm learning programming and web development. I know the basics of C++, Java, JavaScript, TypeScript, HTML and CSS, and I'm building my first projects.",
 
   /**
    * Engraved along the top of the hero arch (from the reference illustration):
@@ -66,7 +66,8 @@ export const profile = {
   /** Short true facts shown as a list in the About section. */
   quickFacts: [
     "Ran a laptop-selling business for 4 years",
-    "Public Information Officer, CETSO (2026 – 2027)",
+    "Online ESL Teacher, Engoo Tutoring (Nov 21 – Present)",
+    "Public Information Officer, CETSO (Nov 21 – Present)",
     "Former TikTok creator in a gaming niche",
   ],
 

@@ -34,6 +34,17 @@ const list: Certificate[] = [
     href: "https://codesignal.com/learn/certificates/cmx7k2pdj001v08liu3a74u78/courses/1801",
   },
   {
+    title: "Introduction to Modern AI",
+    issuer: "Cisco Networking Academy",
+    date: "04 Dec 2026",
+    isoDate: "2026-12-04",
+    dateLabel: "Completed",
+    description: "Completed Introduction to Modern AI, offered by Networking Academy through the Cisco Networking Academy program.",
+    credentialId: "f37f7128-424f-45b1-9b2a-8c8a14f84c22",
+    image: "/images/certificates/cisco-introduction-to-modern-ai.png",
+    imageSize: { width: 1156, height: 776 },
+  },
+  {
     title: "JavaScript Essentials 1",
     issuer: "Cisco Networking Academy",
     partner: "OpenEDG JavaScript Institute",

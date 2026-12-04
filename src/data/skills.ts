@@ -16,6 +16,7 @@ export const skillCategories: SkillCategory[] = [
       { name: "C++", level: "Basic", monogram: "C++" },
       { name: "Java", level: "Basic", monogram: "Jv" },
       { name: "JavaScript", level: "Basic", monogram: "JS" },
+      { name: "TypeScript", level: "Basic", monogram: "TS" },
       { name: "HTML", level: "Basic", monogram: "</>" },
       { name: "CSS", level: "Basic", monogram: "{ }" },
     ],
@@ -35,7 +36,7 @@ export const skillCategories: SkillCategory[] = [
     title: "APIs & Platforms",
     skills: [
       { name: "MangaDex API", level: "Used in BeanZz", url: "https://api.mangadex.org/docs/", monogram: "MD" },
-      { name: "Vercel", level: "Deployment", url: "https://vercel.com", monogram: "▲" },
+      { name: "Vercel", level: "Deployment & hosting", url: "https://vercel.com", monogram: "▲" },
     ],
   },
   {
@@ -43,7 +44,7 @@ export const skillCategories: SkillCategory[] = [
     title: "Design & Tools",
     skills: [
       { name: "Canva", level: "Basic", monogram: "Ca" },
-      { name: "Claude, Gemini, ChatGPT", level: "AI assistants", monogram: "AI" },
+      { name: "Claude, Gemini, ChatGPT", level: "AI-enhanced workflows, prompt engineering (Claude)", monogram: "AI" },
     ],
   },
   // Add these when you have something to list:

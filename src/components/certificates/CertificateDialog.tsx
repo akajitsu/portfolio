@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 export default function CertificateDialog({ certificate, onClose, variant = "site" }: { certificate: Certificate; onClose: () => void; variant?: "site" | "astra" }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const { title, issuer, partner, course, path, credential, recipient, date, dateLabel = "Issued", image, imageSize, href, skills } = certificate;
+  const { title, issuer, partner, course, path, credential, credentialId, recipient, date, dateLabel = "Issued", image, imageSize, href, skills } = certificate;
   const astra = variant === "astra";
 
   useEffect(() => {
@@ -47,6 +47,7 @@ export default function CertificateDialog({ certificate, onClose, variant = "sit
     ...(path ? ([["Learning path", path]] as [string, string][]) : []),
     ...(credential ? ([["Credential", credential]] as [string, string][]) : []),
     ...(recipient ? ([["Awarded to", recipient]] as [string, string][]) : []),
+    ...(credentialId ? ([["Certificate ID", credentialId]] as [string, string][]) : []),
   ];
 
   const ui = astra
@@ -116,7 +117,7 @@ export default function CertificateDialog({ certificate, onClose, variant = "sit
             {details.map(([k, v]) => (
               <div key={k}>
                 <dt className={ui.term}>{k}</dt>
-                <dd className={cn("mt-0.5", ui.value)}>{v}</dd>
+                <dd className={cn("mt-0.5 [overflow-wrap:anywhere]", ui.value)}>{v}</dd>
               </div>
             ))}
           </dl>

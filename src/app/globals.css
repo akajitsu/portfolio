@@ -578,6 +578,31 @@ body::after {
   transform-origin: 50% 0%;
 }
 
+/* ─── The hero steps back as you scroll (see Hero) ───────────────────────────
+   Over the first three-quarters of a screen of scrolling, the hero fades and
+   drifts gently up and away, so its motion (turning rays, glow, changing
+   words) never competes with the details you've scrolled down to read; scroll
+   back up and it returns. Driven by the scroll position itself on the GPU
+   (no script per frame). Browsers without scroll-driven animations, and
+   visitors who prefer reduced motion, simply see the hero scroll away as before. */
+@keyframes hero-recede {
+  to {
+    opacity: 0;
+    translate: 0 -56px;
+    scale: 0.97;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero-recede {
+      animation: hero-recede linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 75svh;
+      transform-origin: 50% 0%;
+    }
+  }
+}
+
 /* ─── First-visit intro (CSS only; skipped for the rest of the session) ─── */
 .intro {
   animation: intro-out 0.7s ease 1.35s forwards;
