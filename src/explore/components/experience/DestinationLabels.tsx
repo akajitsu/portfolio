@@ -55,7 +55,7 @@ export type LabelRefs = RefObject<(HTMLDivElement | null)[]>;
  */
 export function LabelLayer({ refs }: { refs: LabelRefs }) {
   // Hidden until the ship is out of hyperspace (the arrival, or a fast-travel jump), and while reading a panel or orbiting.
-  const reading = useWorld((s) => s.phase !== "exploring" || s.panel !== null || s.orbit !== null || !!s.travel?.jump);
+  const reading = useWorld((s) => s.phase !== "exploring" || s.panel !== null || s.orbit !== null || !!s.travel?.jump || s.surface !== null);
   return (
     <div
       className={cn("pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700", reading && "opacity-0")}

@@ -49,6 +49,22 @@ export type Travel = {
 /** A world you can fly close to and orbit (see src/data/worlds.ts). */
 export type WorldId = string;
 
+/** A planet you can land on and walk around (see src/explore/data/planets.ts). */
+export type PlanetId = "game" | "steam";
+
+/**
+ * On a planet (null while flying in space):
+ *  landing   → the ship descends toward the surface; a warm light closes in
+ *  arriving  → the planet loads behind that light; the universe is put away
+ *  exploring → walking on the surface as the explorer
+ *  leaving   → back aboard; the light closes in again before space returns
+ */
+export type SurfaceStage = "landing" | "arriving" | "exploring" | "leaving";
+export type Surface = { planet: PlanetId; stage: SurfaceStage };
+
+/** Something on a planet the explorer can interact with right now (shown in the prompt). */
+export type PlanetPrompt = { id: string; verb: string; label: string; description?: string };
+
 /** Sound preferences (remembered between visits). Volumes are 0…1. */
 export type SoundSettings = { on: boolean; music: number; sfx: number };
 export const DEFAULT_SOUND: SoundSettings = { on: true, music: 0.5, sfx: 0.7 };
@@ -96,6 +112,12 @@ type WorldState = {
   paused: boolean;
   /** On unless the visitor turns it off (remembered). Plays only while the universe is on screen. */
   sound: SoundSettings;
+  /** On a planet's surface (or landing / taking off); null while flying in space. */
+  surface: Surface | null;
+  /** On a planet: what pressing E would do right now. */
+  planetPrompt: PlanetPrompt | null;
+  /** On a planet: the activity (a mini-game, an archive) in progress, if any. */
+  activity: string | null;
 
   /** Used by the governor in auto mode. */
   setQuality: (quality: QualityLevel) => void;
@@ -142,6 +164,16 @@ type WorldState = {
   cancelTravel: () => void;
   setCourse: (id: DestinationId | null) => void;
   setMapOpen: (open: boolean) => void;
+  /** Land on a planet (from free flight, close to it). Exploration progress is kept. */
+  enterPlanet: (planet: PlanetId) => void;
+  /** Move the landing / leaving sequence on (see PlanetTransition). */
+  setSurfaceStage: (stage: SurfaceStage) => void;
+  /** Board the ship and take off (from the surface, not mid-activity). */
+  leavePlanet: () => void;
+  /** Back in space: the sequence is over. */
+  returnToSpace: () => void;
+  setPlanetPrompt: (prompt: PlanetPrompt | null) => void;
+  setActivity: (activity: string | null) => void;
 };
 
 const effectiveMotion = (preference: MotionPreference, system: boolean) => (preference === "system" ? system : preference === "reduce");
@@ -178,6 +210,9 @@ export const useWorld = create<WorldState>()((set, get) => ({
   mapOpen: false,
   paused: false,
   sound: DEFAULT_SOUND,
+  surface: null,
+  planetPrompt: null,
+  activity: null,
 
   setQuality: (quality) => {
     if (quality !== get().quality) set({ quality });
@@ -202,10 +237,13 @@ export const useWorld = create<WorldState>()((set, get) => ({
   setPaused: (paused) => {
     const s = get();
     if (paused && (s.phase !== "exploring" || s.panel || s.mapOpen || s.travel || s.orbit)) return;
+    // On a planet: only while walking freely (not while landing, leaving or mid-activity).
+    if (paused && s.surface && (s.surface.stage !== "exploring" || s.activity)) return;
     if (paused !== s.paused) set({ paused });
   },
   setPhase: (phase) => set({ phase }),
-  startVisit: () => set({ phase: "loading", panel: null, travel: null, mapOpen: false, paused: false, orbit: null, course: null, target: null }),
+  startVisit: () =>
+    set({ phase: "loading", panel: null, travel: null, mapOpen: false, paused: false, orbit: null, course: null, target: null, surface: null, planetPrompt: null, activity: null }),
   setNearDestination: (nearDestination) => set({ nearDestination }),
   setTarget: (target) => {
     if (targetKey(target) !== targetKey(get().target)) set({ target });
@@ -257,11 +295,36 @@ export const useWorld = create<WorldState>()((set, get) => ({
   },
   setCourse: (course) => set({ course }),
   setMapOpen: (mapOpen) => {
-    if (mapOpen && get().travel?.jump) return;
+    if (mapOpen && (get().travel?.jump || get().surface)) return;
     set(mapOpen ? { mapOpen, paused: false } : { mapOpen });
+  },
+  enterPlanet: (planet) => {
+    const s = get();
+    if (s.phase !== "exploring" || s.surface || s.travel || s.panel || s.mapOpen || s.paused) return;
+    set({ surface: { planet, stage: "landing" }, orbit: null, course: null, target: null, planetPrompt: null, activity: null });
+  },
+  setSurfaceStage: (stage) => {
+    const s = get().surface;
+    if (s && s.stage !== stage) set({ surface: { ...s, stage }, ...(stage === "exploring" ? {} : { planetPrompt: null }) });
+  },
+  leavePlanet: () => {
+    const s = get();
+    if (s.surface?.stage !== "exploring" || s.activity) return;
+    set({ surface: { ...s.surface, stage: "leaving" }, planetPrompt: null, paused: false });
+  },
+  returnToSpace: () => set({ surface: null, planetPrompt: null, activity: null }),
+  setPlanetPrompt: (planetPrompt) => {
+    const cur = get().planetPrompt;
+    if (cur?.id !== planetPrompt?.id || cur?.label !== planetPrompt?.label) set({ planetPrompt });
+  },
+  setActivity: (activity) => {
+    if (activity !== get().activity) set({ activity, planetPrompt: null, paused: false });
   },
 }));
 
 /** Ship controls are live only while freely exploring: no panel, map, autopilot, pause menu or close orbit. */
 export const selectPiloting = (s: WorldState) =>
-  s.phase === "exploring" && s.panel === null && s.travel === null && !s.mapOpen && !s.paused && s.orbit === null;
+  s.phase === "exploring" && s.panel === null && s.travel === null && !s.mapOpen && !s.paused && s.orbit === null && s.surface === null;
+
+/** The explorer can walk: on a planet's surface, nothing open, no activity, not paused. */
+export const selectWalking = (s: WorldState) => s.surface?.stage === "exploring" && !s.activity && !s.paused && !s.mapOpen && s.panel === null;

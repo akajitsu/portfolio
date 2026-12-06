@@ -14,10 +14,12 @@ export default function WorldEnvironment() {
       <color attach="background" args={[FOG_COLOR]} />
       <fogExp2 attach="fog" args={[FOG_COLOR, FOG_DENSITY]} />
 
-      <hemisphereLight args={["#33427a", "#070b18", 0.85]} />
+      {/* Named: a planet's surface borrows and re-tints these (see PlanetStage) —
+          the light count never changes, so nothing has to recompile. */}
+      <hemisphereLight name="env-hemi" args={["#33427a", "#070b18", 0.85]} />
       {/* Warm "starlight" key from the south, cool fill from the north-west. */}
-      <directionalLight position={[40, 55, 80]} intensity={1.7} color="#f6dcae" />
-      <directionalLight position={[-70, 20, -50]} intensity={0.45} color="#7d90bf" />
+      <directionalLight name="env-key" position={[40, 55, 80]} intensity={1.7} color="#f6dcae" />
+      <directionalLight name="env-fill" position={[-70, 20, -50]} intensity={0.45} color="#7d90bf" />
 
       <Environment resolution={64} frames={1}>
         <color attach="background" args={["#0a1129"]} />

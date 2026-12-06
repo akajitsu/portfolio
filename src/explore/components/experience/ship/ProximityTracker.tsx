@@ -78,7 +78,7 @@ export default function ProximityTracker() {
     // The interaction target (only while exploring).
     let key = "";
     let item: { item: string; label: string } | null = null;
-    if (next && exploring) {
+    if (next && exploring && !store.surface) {
       let itemDist = Infinity;
       for (const it of getInteractables()) {
         if (it.destination !== next) continue;

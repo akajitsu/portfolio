@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { arrivalControls, jumpControls } from "@/explore/lib/director";
+import { worldById } from "@/explore/data/worlds";
+import { interact } from "@/explore/planets/core/runtime";
 import { useWorld } from "@/explore/store/world";
 
 const FLIGHT_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
@@ -49,6 +51,26 @@ export function useInteractionKeys() {
         return;
       }
 
+      // On a planet: E (or Enter) uses what the explorer is next to; Escape
+      // pauses and resumes (an activity handles its own Escape first).
+      if (s.surface) {
+        if (s.surface.stage !== "exploring") return;
+        if (e.key === "Escape") {
+          if (s.activity) return;
+          if (s.panel) s.closePanel();
+          else s.setPaused(!s.paused);
+          e.preventDefault();
+          return;
+        }
+        if (e.repeat || s.paused || s.activity || s.panel) return;
+        const onControl = !!t && /^(BUTTON|A|SUMMARY|INPUT)$/.test(t.tagName);
+        if (e.code === "KeyE" || (e.key === "Enter" && !onControl)) {
+          e.preventDefault();
+          interact();
+        }
+        return;
+      }
+
       if (e.key === "Escape") {
         if (s.mapOpen) s.setMapOpen(false);
         else if (s.panel) s.closePanel();
@@ -84,7 +106,10 @@ export function useInteractionKeys() {
           s.openPanel({ destination: s.target.destination, item: s.target.item });
         } else if (s.nearWorld) {
           e.preventDefault();
-          s.setOrbit(s.nearWorld);
+          // A world you can land on lands; the others are orbited.
+          const enter = worldById[s.nearWorld]?.enter;
+          if (enter) s.enterPlanet(enter);
+          else s.setOrbit(s.nearWorld);
         }
       }
     };

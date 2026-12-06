@@ -21,6 +21,7 @@ import FinalGateway from "@/explore/components/experience/destinations/FinalGate
 import KnowledgeNebula from "@/explore/components/experience/destinations/KnowledgeNebula";
 import ProjectsPlanet from "@/explore/components/experience/destinations/ProjectsPlanet";
 import WelcomeStar from "@/explore/components/experience/destinations/WelcomeStar";
+import PlanetTransition from "@/explore/components/experience/PlanetTransition";
 import PostEffects from "@/explore/components/experience/PostEffects";
 import QualityGovernor from "@/explore/components/experience/QualityGovernor";
 import { RegionAmbience, RegionGroup, RegionSuns } from "@/explore/components/experience/Regions";
@@ -137,6 +138,8 @@ export default function CelestialWorld({ onReady, onContextLost }: { onReady?: (
         <Hyperspace />
         <SpeedLines />
         <Autopilot />
+        {/* Landing on a planet (and its surface, loaded then): places the ship before the camera follows. */}
+        <PlanetTransition />
         <ProximityTracker />
         <CameraController />
         <LabelProjector refs={labelRefs} />

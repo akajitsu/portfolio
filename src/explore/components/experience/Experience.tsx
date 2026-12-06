@@ -16,6 +16,8 @@ import LoadingSky from "@/explore/components/interface/LoadingSky";
 import WorldFallback from "@/explore/components/interface/WorldFallback";
 import ExplorationHUD from "@/explore/components/navigation/ExplorationHUD";
 import MobileControls from "@/explore/components/navigation/MobileControls";
+import PlanetHUD, { PlanetVeil } from "@/explore/components/interface/PlanetHUD";
+import ActivityLayer from "@/explore/components/interface/ActivityLayer";
 import UniverseMap from "@/explore/components/navigation/UniverseMap";
 import PanelHost from "@/explore/components/panels/PanelHost";
 import { useInteractionKeys } from "@/explore/hooks/useInteractionKeys";
@@ -116,12 +118,15 @@ export default function Experience({ resume }: { resume: ResumeInfo }) {
       <FindToast />
       <ControlsHint />
       <MobileControls />
+      <PlanetHUD />
+      <ActivityLayer />
       <ExplorationHUD />
       <SlowDeviceNotice />
       <PanelHost resume={resume} />
       <OrbitPanel />
       <UniverseMap />
       <PauseMenu />
+      <PlanetVeil />
       <LoadingSky worldReady={ready} />
       <ArrivalSkip />
       <SoundDirector />

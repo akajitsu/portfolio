@@ -54,6 +54,9 @@ export default function Spaceship() {
     if (!shipOverride.active) stepShip(ship, pilotInput, delta, getColliders(), WORLD_BOUNDS, cruiseFactor(regions, ship.x, ship.z));
 
     if (!root.current || !body.current) return;
+    // Parked on a planet's surface (the planet draws its own, landed).
+    root.current.visible = !director.onPlanet;
+    if (director.onPlanet) return;
     // After an autopilot arc, settle back down to the flight altitude.
     if (!shipOverride.active && shipOverride.altitude !== 0) {
       shipOverride.altitude *= Math.exp(-2.5 * dt);

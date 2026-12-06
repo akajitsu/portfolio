@@ -281,6 +281,8 @@ export default function CameraController() {
   );
 
   useFrame((_, delta) => {
+    // On a planet's surface its own third-person camera takes over.
+    if (director.onPlanet) return;
     const dt = Math.min(delta, 0.1);
     rig.zoom += (rig.zoomTarget - rig.zoom) * ease(6, dt);
 

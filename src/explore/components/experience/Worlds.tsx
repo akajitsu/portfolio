@@ -483,7 +483,7 @@ function ApproachTracker() {
   useFrame(() => {
     const s = useWorld.getState();
     let near: string | null = null;
-    if (s.phase === "exploring" && !s.travel) {
+    if (s.phase === "exploring" && !s.travel && !s.surface) {
       let best = Infinity;
       for (const w of worlds) {
         const c = worldRuntime[w.id]?.center;

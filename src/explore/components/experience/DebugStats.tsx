@@ -1,6 +1,8 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
+import { cameraRig, current as currentZone, explorer } from "@/explore/planets/core/runtime";
+import { planetVeil } from "@/explore/lib/planetVeil";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { governorDebug } from "@/explore/components/experience/QualityGovernor";
@@ -57,6 +59,11 @@ export default function DebugStats() {
       director,
       store: useWorld.getState,
       scene: () => getState().scene,
+      // On a planet's surface: the explorer, the camera rig and what's in reach.
+      planet: () => ({ explorer: { ...explorer }, camera: { ...cameraRig }, zone: currentZone.zone?.id ?? null, onPlanet: director.onPlanet, veil: planetVeil.value }),
+      // The explorer itself, to place them for a check (e.g. beside a game), and the camera around them.
+      explorer,
+      cameraRig,
       audio,
       launchMeteor: () => meteorControls.launch(),
       // Where a world point appears on screen, in CSS pixels (for click tests).

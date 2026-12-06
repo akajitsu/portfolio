@@ -1,6 +1,7 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
+import { director } from "@/explore/lib/director";
 import { useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { regionById, regions } from "@/explore/data/regions";
@@ -119,6 +120,11 @@ export function RegionAmbience() {
   const state = useRef({ current: null as RegionId | null, level: 0 });
 
   useFrame(({ camera }, delta) => {
+    // On a planet's surface the planet tints the air and light itself.
+    if (director.onPlanet) {
+      if (light.current) light.current.intensity = 0;
+      return;
+    }
     const dt = Math.min(delta, 0.1);
     const { region, edge } = nearestRegion(regions, camera.position.x, camera.position.z);
     // 1 inside the system, fading to 0 a little way out into open space.

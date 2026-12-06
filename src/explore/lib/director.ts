@@ -26,6 +26,11 @@ export const director = {
    * show: it isn't drawn at all (see HyperspaceJump).
    */
   worldHidden: false,
+  /**
+   * On a planet's surface: the universe is put away, the ship parked, and the
+   * planet's own camera and lighting take over (see PlanetTransition).
+   */
+  onPlanet: false,
   /** The hyperspace arrival and fast travel's jump, each 0…1 (see ArrivalSequence, HyperspaceJump and Hyperspace). */
   hyperspace: {
     /** 0 = the tunnel at its usual distance; 1 = closed in tight around the ship, hiding everything near it too (a jump leaving a system). */

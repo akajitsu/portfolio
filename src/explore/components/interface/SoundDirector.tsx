@@ -68,6 +68,11 @@ export default function SoundDirector() {
         }
       }
       if (s.phase === "intro" && p.phase === "loading") play("travel");
+      // Landing on a planet and taking off again.
+      if (s.surface?.stage !== p.surface?.stage) {
+        if (s.surface?.stage === "landing" || s.surface?.stage === "leaving") play("travel");
+        else if (s.surface?.stage === "exploring" && p.surface?.stage === "arriving") play("arrive");
+      }
       if (s.phase === "exploring" && p.phase === "intro") play("arrive");
       if (s.discovered.length > p.discovered.length) play("discover");
       // Optional finds, a new star system, a world's orbit.

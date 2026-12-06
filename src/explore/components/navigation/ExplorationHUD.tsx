@@ -18,7 +18,7 @@ import { useWorld } from "@/explore/store/world";
  * pause menu.
  */
 export default function ExplorationHUD() {
-  const show = useWorld((s) => s.phase === "exploring" && s.panel === null && !s.mapOpen && !s.paused && !s.orbit);
+  const show = useWorld((s) => s.phase === "exploring" && s.panel === null && !s.mapOpen && !s.paused && !s.orbit && !s.surface);
   const setMapOpen = useWorld((s) => s.setMapOpen);
   const setPaused = useWorld((s) => s.setPaused);
   const travelling = useWorld((s) => s.travel !== null);

@@ -3,7 +3,7 @@ import { journey } from "@/explore/data/experience";
 import { realProjects } from "@/explore/data/projects";
 import { profile } from "@/explore/data/profile";
 import { skillCategories } from "@/explore/data/skills";
-import type { OpenPanel } from "@/explore/store/world";
+import type { OpenPanel, PlanetId } from "@/explore/store/world";
 import type { RegionId, Vec3 } from "@/explore/types/world";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -67,6 +67,11 @@ export type World = {
   description: string;
   look: WorldLook;
   landmarks: Landmark[];
+  /**
+   * A world you can land on and walk around (see src/explore/data/planets.ts):
+   * flying close offers "Land" instead of "Orbit".
+   */
+  enter?: PlanetId;
 };
 
 const firstSentence = (s: string) => s.match(/^[^.!?]*[.!?]/)?.[0] ?? s;
@@ -221,6 +226,65 @@ export const worlds: World[] = [
     })),
   },
 ];
+
+// ─── Planets you can land on ─────────────────────────────────────────────────
+// Both in the Origin System, in view as you arrive: fly close, press E (or
+// tap the prompt) and the ship lands. Their surfaces are separate places,
+// loaded only when you land (src/explore/planets/).
+worlds.push(
+  {
+    id: "game-planet",
+    name: "Game Planet",
+    region: "origin",
+    // West of the Welcome Star, ahead and to the left as the ship arrives.
+    offset: [-48, 4, -24],
+    radius: 9.5,
+    description: "A sunset world of games: chess, bowling, basketball, badminton and racing.",
+    enter: "game",
+    look: {
+      surface: "terran",
+      palette: ["#2b2a6e", "#3f7fa6", "#e0a36a", "#f0c98b", "#fff3dc"],
+      sea: 0.44,
+      relief: 0.5,
+      craters: 0,
+      glow: "#ffcf7a",
+      clouds: 0.35,
+      cloudColor: "#ffe9d6",
+      atmosphere: "#ffb27a",
+      ring: { inner: 1.5, outer: 2.05, colors: ["#f0c98b", "#e58fa8"], tilt: 0.3 },
+      moons: { count: 1, color: "#f3d9b5" },
+      spin: 0.05,
+      axialTilt: 0.24,
+    },
+    landmarks: [],
+  },
+  {
+    id: "steam-planet",
+    name: "Steam Planet",
+    region: "origin",
+    // Further north-west, beyond the Game Planet: a cooler, quieter archive.
+    offset: [-30, 12, -88],
+    radius: 9,
+    description: "A floating archive of my gaming life: my Steam profile, library, achievements and friends.",
+    enter: "steam",
+    look: {
+      surface: "crystal",
+      palette: ["#0e1626", "#1b2838", "#2a475e", "#66c0f4", "#e6f4ff"],
+      sea: 0.28,
+      relief: 0.55,
+      craters: 0.1,
+      glow: "#66c0f4",
+      clouds: 0.2,
+      cloudColor: "#d8eefc",
+      atmosphere: "#66c0f4",
+      ring: { inner: 1.4, outer: 2.2, colors: ["#66c0f4", "#c7d5e0"], tilt: 0.46 },
+      moons: { count: 0, color: "#ffffff" },
+      spin: 0.035,
+      axialTilt: 0.18,
+    },
+    landmarks: [],
+  },
+);
 
 export const worldById = Object.fromEntries(worlds.map((w) => [w.id, w])) as Record<string, World>;
 

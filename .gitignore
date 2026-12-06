@@ -5,3 +5,7 @@ node_modules
 
 # Browser test screenshots
 /tests/e2e/output/
+
+# Local secrets (the Steam Web API key lives in .env.local, never in the repo)
+.env*
+!.env.example
