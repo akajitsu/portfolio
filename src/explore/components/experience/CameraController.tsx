@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { destinationById } from "@/explore/data/destinations";
 import { getColliders } from "@/explore/lib/colliders";
+import { cine } from "@/explore/lib/cine";
 import { director } from "@/explore/lib/director";
 import { findInteractable } from "@/explore/lib/interactables";
 import { anglesToward, landmarkWorldPosition, orbitView, worldRuntime } from "@/explore/lib/orbit";
@@ -359,6 +360,12 @@ export default function CameraController() {
       rig.finalLook.lerp(rig.orbitLook, director.orbitBlend);
     }
 
+    // ── 4. A cutscene's shot (landing on a planet, leaving it) ──
+    if (cine.blend > 0) {
+      rig.finalPos.lerp(cine.pos, cine.blend);
+      rig.finalLook.lerp(cine.look, cine.blend);
+    }
+
     camera.position.copy(rig.finalPos);
     camera.lookAt(rig.finalLook);
 
@@ -377,12 +384,13 @@ export default function CameraController() {
     const cruising = THREE.MathUtils.smoothstep(Math.abs(ship.speed), SHIP.maxSpeed * 1.2, SHIP.maxSpeed * 3);
     // Boosting widens the view as the ship actually gathers speed (and not while held still, e.g. at the world's edge).
     const boostView = ship.boosting ? clamp((Math.abs(ship.speed) - SHIP.maxSpeed) / (SHIP.boostMaxSpeed - SHIP.maxSpeed), 0, 1) : 0;
-    const fovTarget =
+    let fovTarget =
       (flying ? BASE_FOV + boostView * 7 + Math.min(speedN, 1) * 1.5 + cruising * 5 : BASE_FOV) +
       (s.reducedMotion ? 0 : hyper * 26);
+    if (cine.blend > 0) fovTarget += (cine.fov - fovTarget) * cine.blend;
     if (Math.abs(camera.fov - fovTarget) > 0.01) {
-      // Hyperspace tracks the stretch closely; everything else eases.
-      camera.fov += (fovTarget - camera.fov) * (hyper > 0.001 ? 1 : ease(2.5, dt));
+      // Hyperspace (and a cutscene) track the lens closely; everything else eases.
+      camera.fov += (fovTarget - camera.fov) * (hyper > 0.001 || cine.blend > 0.001 ? 1 : ease(2.5, dt));
       camera.updateProjectionMatrix();
     }
   });

@@ -46,7 +46,17 @@ export const nearby: { id: DestinationId | null; weight: number } = { id: null, 
  * draws the ship this far ahead of where it really is (the hyperspace
  * arrival brings it forward out of the tunnel); the camera follows its true place.
  */
-export const shipOverride = { active: false, thrust: 0, altitude: 0, lead: 0 };
+export const shipOverride = {
+  active: false,
+  thrust: 0,
+  altitude: 0,
+  lead: 0,
+  /** Extra nose-up (+) / nose-down (−) and roll (+ banks left) on top of the ship's own, for a filmed flight. */
+  pitch: 0,
+  roll: 0,
+  /** Set by a scripted flight that moves the ship: called first thing in the ship's frame, so the ship, the camera and everything else see this frame's position. */
+  drive: null as null | ((dt: number) => void),
+};
 
 /** The ship's current height (flight altitude plus any autopilot lift). */
 export const shipHeight = () => FLIGHT_ALTITUDE + shipOverride.altitude;

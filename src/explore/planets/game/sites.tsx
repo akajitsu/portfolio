@@ -85,7 +85,16 @@ export function ChessPavilion() {
     [geo],
   );
   const pillars = useMemo(() => Array.from({ length: 8 }, (_, i) => [Math.cos((i / 8) * Math.PI * 2 + 0.39) * 7, Math.sin((i / 8) * Math.PI * 2 + 0.39) * 7] as [number, number]), []);
-  useColliders([...pillars.map(([x, z]) => ({ kind: "circle" as const, x: s.x + x, z: s.z + z, r: 0.3 })), { kind: "box", x: s.x, z: s.z, w: 2.25, d: 2.25, y1: s.y + 1.1 }]);
+  // The dome in layers (to these heights), each as wide as the cap at its foot.
+  const dome = [6.9, 7.6, 8.5, 9.3, 9.95].map((y1, i, all) => [Math.sqrt(7.6 ** 2 - ((i ? all[i - 1] : 6.3) - 2.3) ** 2) + 0.05, y1] as [number, number]);
+  useColliders([
+    ...pillars.map(([x, z]) => ({ kind: "circle" as const, x: s.x + x, z: s.z + z, r: 0.3, y1: s.y + 4.45 })),
+    { kind: "box", x: s.x, z: s.z, w: 2.25, d: 2.25, y1: s.y + 1.1 },
+    // The gold ring round the pillars' tops.
+    { kind: "ring", x: s.x, z: s.z, r: 7.25, w: 0.4, y0: s.y + 4.25, y1: s.y + 4.55 },
+    // The dome (a cap of a sphere, 7.6 round at y 2.3): under it a ceiling, over it steps up to the top.
+    ...dome.map(([r, y1]) => ({ kind: "circle" as const, x: s.x, z: s.z, r, y0: s.y + 6.3, y1: s.y + y1 })),
+  ]);
   return (
     <group position={[s.x, s.y, s.z]}>
       <mesh geometry={geo.floor} material={m.floor} position={[0, -0.15, 0]} />
@@ -124,8 +133,10 @@ export function BowlingLane() {
   // The lane is raised a little: walk beside it, not along it.
   useColliders([
     { kind: "box", x: s.x - 1, z: s.z, w: 7.6, d: 1.4, y1: s.y + 0.4 },
-    { kind: "box", x: BRIDGE.x0 + (BRIDGE.x1 - BRIDGE.x0) / 2, z: BRIDGE.z + BRIDGE.half + 0.1, w: (BRIDGE.x1 - BRIDGE.x0) / 2, d: 0.08 },
-    { kind: "box", x: BRIDGE.x0 + (BRIDGE.x1 - BRIDGE.x0) / 2, z: BRIDGE.z - BRIDGE.half - 0.1, w: (BRIDGE.x1 - BRIDGE.x0) / 2, d: 0.08 },
+    { kind: "box", x: BRIDGE.x0 + (BRIDGE.x1 - BRIDGE.x0) / 2, z: BRIDGE.z + BRIDGE.half + 0.1, w: (BRIDGE.x1 - BRIDGE.x0) / 2, d: 0.08, y1: BRIDGE.y + 0.82 },
+    { kind: "box", x: BRIDGE.x0 + (BRIDGE.x1 - BRIDGE.x0) / 2, z: BRIDGE.z - BRIDGE.half - 0.1, w: (BRIDGE.x1 - BRIDGE.x0) / 2, d: 0.08, y1: BRIDGE.y + 0.82 },
+    { kind: "box", x: s.x - 9, z: s.z, w: 1.2, d: 1.3, y1: s.y + 0.2 },
+    { kind: "box", x: s.x - 10.4, z: s.z, w: 0.2, d: 1.6, y1: s.y + 1.4 },
   ]);
   const bx = (BRIDGE.x0 + BRIDGE.x1) / 2;
   return (
@@ -175,7 +186,11 @@ export function BasketballCourt() {
     },
     [geo],
   );
-  useColliders([{ kind: "circle", x: s.x, z: s.z - 7.4, r: 0.25 }]);
+  useColliders([
+    { kind: "circle", x: s.x, z: s.z - 7.4, r: 0.25, y1: s.y + 3.6 },
+    { kind: "box", x: s.x, z: s.z - 7.05, w: 0.92, d: 0.08, y0: s.y + 2.8, y1: s.y + 3.9 },
+    { kind: "ring", x: s.x, z: s.z - 6.75, r: 0.23, w: 0.06, y0: s.y + 3.0, y1: s.y + 3.1 },
+  ]);
   return (
     <group position={[s.x, s.y, s.z]}>
       <mesh geometry={geo.court} material={m.court} position={[0, 0.08, 0]} />
@@ -213,8 +228,9 @@ export function BadmintonCourt() {
     [geo],
   );
   useColliders([
-    { kind: "circle", x: s.x, z: s.z - 3.3, r: 0.12 },
-    { kind: "circle", x: s.x, z: s.z + 3.3, r: 0.12 },
+    { kind: "circle", x: s.x, z: s.z - 3.3, r: 0.12, y1: s.y + 1.58 },
+    { kind: "circle", x: s.x, z: s.z + 3.3, r: 0.12, y1: s.y + 1.58 },
+    { kind: "box", x: s.x, z: s.z, w: 0.05, d: 3.3, y0: s.y + 0.78, y1: s.y + 1.58 },
   ]);
   return (
     <group position={[s.x, s.y, s.z]}>
@@ -350,8 +366,9 @@ export function RacingTrack() {
   );
   const gz = c.b;
   useColliders([
-    { kind: "circle", x: c.x + GANTRY.x, z: c.z + gz + GANTRY.half, r: 0.25 },
-    { kind: "circle", x: c.x + GANTRY.x, z: c.z + gz - GANTRY.half, r: 0.25 },
+    { kind: "circle", x: c.x + GANTRY.x, z: c.z + gz + GANTRY.half, r: 0.25, y1: SITES.racing.y + GANTRY.height + 0.33 },
+    { kind: "circle", x: c.x + GANTRY.x, z: c.z + gz - GANTRY.half, r: 0.25, y1: SITES.racing.y + GANTRY.height + 0.33 },
+    { kind: "box", x: c.x + GANTRY.x, z: c.z + gz, w: 0.24, d: GANTRY.half + 0.2, y0: SITES.racing.y + GANTRY.height - 0.82, y1: SITES.racing.y + GANTRY.height + 0.33 },
     { kind: "circle", x: c.x + GATE.x0, z: c.z + gz + c.width / 2 + RUNOFF + 0.15, r: 0.2, y1: SITES.racing.y + 0.7 },
     { kind: "circle", x: c.x + GATE.x1, z: c.z + gz + c.width / 2 + RUNOFF + 0.15, r: 0.2, y1: SITES.racing.y + 0.7 },
   ]);

@@ -71,7 +71,8 @@ export default function SoundDirector() {
       // Landing on a planet and taking off again.
       if (s.surface?.stage !== p.surface?.stage) {
         if (s.surface?.stage === "landing" || s.surface?.stage === "leaving") play("travel");
-        else if (s.surface?.stage === "exploring" && p.surface?.stage === "arriving") play("arrive");
+        // Out of the clouds, over the planet.
+        else if (s.surface?.stage === "descending" && p.surface?.stage === "arriving") play("arrive");
       }
       if (s.phase === "exploring" && p.phase === "intro") play("arrive");
       if (s.discovered.length > p.discovered.length) play("discover");

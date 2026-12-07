@@ -55,7 +55,7 @@ export default function BadmintonScene() {
 
   const me = useRef({ x: -BASE, z: 0, vx: 0, vz: 0, swingT: -1, kind: "hit" as "hit" | "drop" }).current;
   const rival = useMemo<Explorer & { tx: number; tz: number; planAt: number; leave: boolean; busy: number }>(
-    () => ({ x: SITE.x + BASE, y: SITE.y + COURT_Y, z: SITE.z, vx: 0, vy: 0, vz: 0, heading: FACE_RIVAL, grounded: true, speed: 0, airTime: 0, landed: 0, reach: 0, fade: 0, puppet: true, floor: SITE.y + COURT_Y, tx: BASE, tz: 0, planAt: -1, leave: false, busy: 0 }),
+    () => ({ x: SITE.x + BASE, y: SITE.y + COURT_Y, z: SITE.z, vx: 0, vy: 0, vz: 0, heading: FACE_RIVAL, grounded: true, speed: 0, airTime: 0, landed: 0, reach: 0, fade: 0, puppet: true, floor: SITE.y + COURT_Y, flying: false, energy: 1, flaps: 0, tx: BASE, tz: 0, planAt: -1, leave: false, busy: 0 }),
     [],
   );
   /** The shuttle (court coordinates), who hit it last and how, and the rally's bookkeeping. */

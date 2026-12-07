@@ -54,12 +54,14 @@ export type PlanetId = "game" | "steam";
 
 /**
  * On a planet (null while flying in space):
- *  landing   → the ship descends toward the surface; a warm light closes in
- *  arriving  → the planet loads behind that light; the universe is put away
- *  exploring → walking on the surface as the explorer
- *  leaving   → back aboard; the light closes in again before space returns
+ *  landing    → in space: the ship swings into orbit and dives into the clouds
+ *  arriving   → the planet loads behind the clouds; the universe is put away
+ *  descending → on the planet: out of the clouds, the ship comes down and lands, the explorer steps out
+ *  exploring  → walking on the surface as the explorer
+ *  leaving    → back aboard: the ship lifts off and climbs into the clouds
+ *  departing  → in space: out of the clouds, the ship climbs away from the planet
  */
-export type SurfaceStage = "landing" | "arriving" | "exploring" | "leaving";
+export type SurfaceStage = "landing" | "arriving" | "descending" | "exploring" | "leaving" | "departing";
 export type Surface = { planet: PlanetId; stage: SurfaceStage };
 
 /** Something on a planet the explorer can interact with right now (shown in the prompt). */

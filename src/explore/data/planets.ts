@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { CloudTint } from "@/explore/lib/planetVeil";
 import type { PlanetId } from "@/explore/store/world";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -23,8 +24,10 @@ export type PlanetDef = {
   /** Its world in space (src/explore/data/worlds.ts). */
   world: string;
   name: string;
-  /** Shown in the light as you land. */
+  /** Shown under its name as you land. */
   tagline: string;
+  /** Its clouds, flown through landing and leaving: their bright tops, body and shade. */
+  clouds: CloudTint;
   load: () => Promise<{ default: ComponentType<PlanetSceneProps> }>;
 };
 
@@ -34,6 +37,7 @@ export const planets: Record<PlanetId, PlanetDef> = {
     world: "game-planet",
     name: "Game Planet",
     tagline: "A sunset world of games",
+    clouds: { light: "#fff4e8", mid: "#f6cdb0", shade: "#d9897f" },
     load: () => import("@/explore/planets/game/GamePlanet"),
   },
   steam: {
@@ -41,6 +45,7 @@ export const planets: Record<PlanetId, PlanetDef> = {
     world: "steam-planet",
     name: "Steam Planet",
     tagline: "A floating archive of a gamer's life",
+    clouds: { light: "#f6f9ff", mid: "#cbdaf3", shade: "#8e98cf" },
     load: () => import("@/explore/planets/steam/SteamPlanet"),
   },
 };

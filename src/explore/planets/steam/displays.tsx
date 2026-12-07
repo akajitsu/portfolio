@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { gameCategories } from "@/data/games";
 import { TextPlate } from "@/explore/planets/core/props";
+import { addCollider, type Collider } from "@/explore/planets/core/runtime";
 import { marbleSlab, woodPlanks } from "@/explore/planets/game/surfaces";
 import { useSteamKept } from "@/explore/planets/steam/data";
 import { HALLS, LANDING, OBSERVATORY, type HallId } from "@/explore/planets/steam/layout";
@@ -70,6 +71,34 @@ function Hall({ id, children }: { id: HallId; children: ReactNode }) {
     </group>
   );
 }
+
+/** The Observatory's place, turned to face the landing. */
+function observatoryFrame() {
+  return { position: [OBSERVATORY.x, OBSERVATORY.y, OBSERVATORY.z] as [number, number, number], facing: Math.atan2(LANDING.x - OBSERVATORY.x, LANDING.z - OBSERVATORY.z) };
+}
+
+/**
+ * Makes a display's parts solid (not to be walked or flown through), given
+ * in its own frame (x across, z toward the way in, y up from its floor), for
+ * as long as they're shown.
+ */
+function useSolids(frame: { position: [number, number, number]; facing: number }, parts: Collider[]) {
+  const key = JSON.stringify(parts);
+  const [fx, fy, fz] = frame.position;
+  const f = frame.facing;
+  useEffect(() => {
+    const c = Math.cos(f);
+    const s = Math.sin(f);
+    const off = (JSON.parse(key) as Collider[]).map((p) => {
+      const at = { x: fx + p.x * c + p.z * s, z: fz - p.x * s + p.z * c, y0: p.y0 === undefined ? undefined : fy + p.y0, y1: p.y1 === undefined ? undefined : fy + p.y1 };
+      return addCollider(p.kind === "box" ? { ...p, ...at, rot: (p.rot ?? 0) + f } : { ...p, ...at });
+    });
+    return () => off.forEach((g) => g());
+  }, [key, fx, fy, fz, f]);
+}
+
+/** A thin upright board (a picture, a sign) w wide, from y0 to y1, at (x, z) in a display's frame, turned by rot. */
+const board = (x: number, z: number, w: number, y0: number | undefined, y1: number, rot = 0): Collider => ({ kind: "box", x, z, w: w / 2, d: 0.08, rot, y0, y1 });
 
 const useReduced = () => useWorld((s) => s.reducedMotion);
 
@@ -167,7 +196,19 @@ function ObservatoryProfile() {
   useFrame((_, delta) => {
     if (orbit.current && !reduce) orbit.current.rotation.y += Math.min(delta, 0.1) * 0.22;
   });
-  const facing = Math.atan2(LANDING.x - OBSERVATORY.x, LANDING.z - OBSERVATORY.z);
+  const facing = observatoryFrame().facing;
+  const shown = badges?.badges.length ?? 0;
+  // The avatar, the badges' orbit, the name board.
+  useSolids(
+    observatoryFrame(),
+    me
+      ? [
+          board(0, 0, 3.0, 3.5, 6.5),
+          board(0, 0, 3.4, 2.45, 3.45),
+          ...(shown ? [{ kind: "ring" as const, x: 0, z: 0, r: 2.75, w: 0.36, y0: 4.32, y1: 5.68 }] : []),
+        ]
+      : [],
+  );
   if (!me) return null;
   const status = me.playing ? `Playing ${me.playing.name}` : me.status === "offline" ? "Offline" : "Online";
   const list = badges?.badges.slice(0, 12) ?? [];
@@ -224,6 +265,18 @@ function FavouritesGallery({ parts }: { parts: Parts }) {
         .slice(0, FAVOURITE_FRAMES),
     [],
   );
+  // Each frame on its post, and each screenshot on its.
+  const shotCount = Math.min(6, shots?.shots.length ?? 0);
+  useSolids(hallFrame("favorites"), [
+    ...arts.map((_, i) => {
+      const a = (i - (arts.length - 1) / 2) * 0.44;
+      return board(Math.sin(a) * 6.2, -Math.cos(a) * 6.2, 2.42, undefined, 2.66, -a);
+    }),
+    ...Array.from({ length: shotCount }, (_, i) => {
+      const a = (i % 2 ? 1 : -1) * (1.42 + Math.floor(i / 2) * 0.38);
+      return board(Math.sin(a) * 6.6, -Math.cos(a) * 6.6, 2.04, undefined, 2.56, -a);
+    }),
+  ]);
   return (
     <Hall id="favorites">
       {arts.map((g, i) => {
@@ -277,6 +330,14 @@ function LibraryShelves({ parts }: { parts: Parts }) {
     [shapes],
   );
   const games = lib ? lib.games.slice(0, SHELF.cols * SHELF.rows * SHELF.cases) : [];
+  // The bookcases.
+  useSolids(
+    hallFrame("library"),
+    Array.from({ length: SHELF.cases }, (_, c): Collider => {
+      const a = (c - 0.5) * 0.85;
+      return { kind: "box", x: Math.sin(a) * 6, z: -Math.cos(a) * 6, w: 1.78, d: 0.38, rot: -a, y1: 3.32 };
+    }),
+  );
   return (
     <Hall id="library">
       {Array.from({ length: SHELF.cases }, (_, c) => {
@@ -347,6 +408,13 @@ function AchievementTrophy({ parts }: { parts: Parts }) {
   });
   const rarest = ach?.rarest ?? [];
   const medals = rarest.length ? 0 : ach ? Math.min(12, ach.recent.length) : 0;
+  // The plinth and the cup, the medals (or icons) going round them, the board in front.
+  useSolids(hallFrame("achievements"), [
+    { kind: "circle", x: 0, z: -1.5, r: 1.3, y1: 0.9 },
+    { kind: "circle", x: 0, z: -1.5, r: 0.9, y1: 2.9 },
+    ...(rarest.length || medals ? [{ kind: "ring" as const, x: 0, z: -1.5, r: 3.1, w: 0.2, y0: rarest.length ? 1.34 : 1.53, y1: rarest.length ? 2.66 : 2.47 }] : []),
+    ...(ach ? [board(0, 0.2, 2.8, undefined, 1.23)] : []),
+  ]);
   return (
     <Hall id="achievements">
       <mesh geometry={shapes.plinth} material={parts.marble} position={[0, 0.45, -1.5]} />
@@ -462,6 +530,8 @@ function FriendsConstellation() {
     },
     [built],
   );
+  // The board under the stars.
+  useSolids(hallFrame("friends"), built ? [board(0, -1.5, 2.4, 0.75, 1.65)] : []);
   useFrame(({ clock }) => {
     // A slow sway, so the sky feels alive (it stays in front of the way in).
     if (dome.current) dome.current.rotation.y = reduce ? 0 : Math.sin(clock.elapsedTime * 0.12) * 0.12;
@@ -504,6 +574,12 @@ function RecentCarousel({ parts }: { parts: Parts }) {
     if (wheel.current && !reduce) wheel.current.rotation.y += Math.min(delta, 0.1) * 0.18;
   });
   const games = recent ? recent.games.slice(0, 6) : [];
+  // The plinth, the wheel of pictures over it (high enough to walk under), or the note when there's nothing.
+  useSolids(hallFrame("recent"), [
+    { kind: "circle", x: 0, z: -1, r: 1.2, y1: 0.5 },
+    ...(games.length ? [{ kind: "ring" as const, x: 0, z: -1, r: 3.5, w: 0.15, y0: 1.56, y1: 3.06 }] : []),
+    ...(recent && games.length === 0 ? [board(0, -1, 2.6, 0.95, 1.85)] : []),
+  ]);
   return (
     <Hall id="recent">
       <mesh geometry={plinth} material={parts.marble} position={[0, 0.25, -1]} />

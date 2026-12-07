@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { cameraRig, current as currentZone, explorer } from "@/explore/planets/core/runtime";
+import { cameraRig, current as currentZone, explorer, getColliders as getSurfaceColliders } from "@/explore/planets/core/runtime";
 import { planetVeil } from "@/explore/lib/planetVeil";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -14,6 +14,7 @@ import { worlds } from "@/explore/data/worlds";
 import { director } from "@/explore/lib/director";
 import { audio } from "@/explore/lib/audio";
 import { getColliders } from "@/explore/lib/colliders";
+import { cine } from "@/explore/lib/cine";
 import { keyInput, nearby, pilotInput, ship, shipOverride, touchInput } from "@/explore/lib/ship";
 import { useWorld } from "@/explore/store/world";
 
@@ -38,6 +39,8 @@ export default function DebugStats() {
     (window as unknown as { __astra: unknown }).__astra = {
       ship,
       override: shipOverride,
+      // The landing / take-off cutscene: its shot in space, and how far into the scene it is.
+      cine,
       pilotInput,
       keyInput,
       touchInput,
@@ -64,6 +67,8 @@ export default function DebugStats() {
       // The explorer itself, to place them for a check (e.g. beside a game), and the camera around them.
       explorer,
       cameraRig,
+      // What's solid on the surface (for clipping checks).
+      solids: () => [...getSurfaceColliders()],
       audio,
       launchMeteor: () => meteorControls.launch(),
       // Where a world point appears on screen, in CSS pixels (for click tests).

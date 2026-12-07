@@ -49,6 +49,8 @@ export default function Spaceship() {
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.1);
+    // A filmed flight moves the ship first, so everything this frame sees where it is.
+    shipOverride.drive?.(dt);
     // During a scripted sequence the sequence places the ship; otherwise fly.
     // Between systems the ship may cruise much faster (lib/regionMath.ts).
     if (!shipOverride.active) stepShip(ship, pilotInput, delta, getColliders(), WORLD_BOUNDS, cruiseFactor(regions, ship.x, ship.z));
@@ -79,7 +81,7 @@ export default function Spaceship() {
     // Nose up when accelerating or climbing, down when braking or descending.
     fx.pitch += (clamp(accel * 0.01 + climb * 0.04, -0.2, 0.2) - fx.pitch) * ease(4, dt);
     const bob = (Math.sin(fx.clock * 1.7) * 0.08 + Math.sin(fx.clock * 0.9 + 1) * 0.04) * motion;
-    body.current.rotation.set(fx.pitch, 0, fx.bank);
+    body.current.rotation.set(fx.pitch + shipOverride.pitch, 0, fx.bank + shipOverride.roll);
     body.current.position.y = bob;
 
     // Engine response: thrust follows throttle and speed; boost on top.

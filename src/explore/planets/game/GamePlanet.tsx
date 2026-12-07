@@ -66,7 +66,7 @@ export default function GamePlanet({ onReady }: PlanetSceneProps) {
   const shade = useMemo(() => bakeShade(shadeCasters(plants), FIELD.size, SUN), [plants]);
   useEffect(() => () => shade.dispose(), [shade]);
   return (
-    <Surface height={gameHeight} atmosphere={ATMOSPHERE} ship={SHIP} spawn={SPAWN} radius={118} deep={WATER_LEVEL - 0.6} onReady={onReady}>
+    <Surface height={gameHeight} atmosphere={ATMOSPHERE} ship={SHIP} spawn={SPAWN} radius={118} deep={WATER_LEVEL - 0.6} flight={{ ceiling: 28, cushion: WATER_LEVEL + 1.4 }} onReady={onReady}>
       <Terrain size={300} segments={150} waterLevel={WATER_LEVEL} field={FIELD} paving={PAVING} shade={shade} floor="#4e6a28" lawn="#7d9440" colors={{ shore: "#e8cf9f", low: "#7d9440", high: "#b9a868", rock: "#a98b76" }} />
       <Water level={WATER_LEVEL} atmosphere={ATMOSPHERE} deep="#1f4f6c" shallow="#4aa3a8" field={FIELD} />
       <Foliage plants={plants} palette={LEAVES} atmosphere={ATMOSPHERE} solid />
@@ -157,10 +157,6 @@ function Plaza() {
     },
     [assets],
   );
-  useColliders([
-    { kind: "circle", x: PLAZA.x, z: PLAZA.z, r: 2.85, y1: PLAZA.y + 0.8 },
-    { kind: "circle", x: PLAZA.x + 4.2, z: PLAZA.z + 3.2, r: 0.15 },
-  ]);
   const reduce = useWorld((s) => s.reducedMotion);
   useFrame(({ clock }) => {
     if (!star.current || reduce) return;
@@ -173,6 +169,21 @@ function Plaza() {
     const angle = Math.atan2(s.entry[0] - (PLAZA.x + 4.2), s.entry[1] - (PLAZA.z + 3.2));
     return { id, name: s.name, angle, y: 2.9 - i * 0.42 };
   });
+  const post = { x: PLAZA.x + 4.2, z: PLAZA.z + 3.2 };
+  const postY = heightAt(post.x, post.z);
+  useColliders([
+    // The basin, the column, its bowl and the star over it.
+    { kind: "circle", x: PLAZA.x, z: PLAZA.z, r: 2.85, y1: PLAZA.y + 0.8 },
+    { kind: "circle", x: PLAZA.x, z: PLAZA.z, r: 0.42, y1: PLAZA.y + 4.2 },
+    { kind: "circle", x: PLAZA.x, z: PLAZA.z, r: 1.05, y0: PLAZA.y + 4.15, y1: PLAZA.y + 4.62 },
+    { kind: "circle", x: PLAZA.x, z: PLAZA.z, r: 0.72, y0: PLAZA.y + 4.62, y1: PLAZA.y + 6.3 },
+    // The signpost, and each board along its way (the low ones are walked round, not through).
+    { kind: "circle", ...post, r: 0.15, y1: postY + 3.4 },
+    ...signs.map((s) => {
+      const turn = s.angle + Math.PI / 2;
+      return { kind: "box" as const, x: post.x + 1.15 * Math.cos(turn), z: post.z - 1.15 * Math.sin(turn), w: 1.1, d: 0.06, rot: turn, y0: postY + s.y - 0.18, y1: postY + s.y + 0.18 };
+    }),
+  ]);
   return (
     <group>
       <group position={[PLAZA.x, PLAZA.y, PLAZA.z]}>
@@ -186,7 +197,7 @@ function Plaza() {
           <mesh geometry={assets.star} material={assets.starMat} />
         </group>
       </group>
-      <group position={[PLAZA.x + 4.2, heightAt(PLAZA.x + 4.2, PLAZA.z + 3.2), PLAZA.z + 3.2]}>
+      <group position={[post.x, postY, post.z]}>
         <mesh geometry={assets.post} material={assets.wood} position={[0, 1.7, 0]} />
         {signs.map((s) => (
           <group key={s.id} rotation={[0, s.angle + Math.PI / 2, 0]} position={[0, s.y, 0]}>

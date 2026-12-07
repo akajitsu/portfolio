@@ -58,7 +58,7 @@ export default function SteamPlanet({ onReady }: PlanetSceneProps) {
     return () => void delete w.__steam;
   }, []);
   return (
-    <Surface height={steamHeight} atmosphere={ATMOSPHERE} ship={SHIP} spawn={SPAWN} radius={80} deep={VOID} onReady={onReady}>
+    <Surface height={steamHeight} atmosphere={ATMOSPHERE} ship={SHIP} spawn={SPAWN} radius={80} deep={VOID} flight={{ ceiling: 26, cushion: VOID + 1.5 }} onReady={onReady}>
       <CloudSea level={VOID - 3} lit="#f6f9ff" shade="#8e98cf" glow="#ffd7a8" sunDir={SUN} />
       <Archive />
       <Gardens />

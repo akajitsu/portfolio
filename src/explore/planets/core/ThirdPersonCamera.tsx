@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { selectWalking, useWorld } from "@/explore/store/world";
-import { SURFACE_ORIGIN, cameraRig, explorer, getColliders, heightAt } from "@/explore/planets/core/runtime";
+import { SURFACE_ORIGIN, cameraRig, cutscene, explorer, getColliders, heightAt } from "@/explore/planets/core/runtime";
 
 const MIN_PITCH = -0.2;
 const MAX_PITCH = 1.15;
@@ -22,14 +22,15 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /**
  * The third-person camera: behind and a little above the explorer, turned by
  * dragging (mouse, finger or pen) and zoomed with the wheel or a pinch. When
- * you walk without touching it, it drifts back behind you. It never goes
- * through the ground or a wall: it comes in closer instead, and eases back
- * out when the way is clear.
+ * you walk without touching it, it drifts back behind you. In flight it
+ * follows wider and quicker, settling a little above and behind, the lens
+ * opening with speed. It never goes through the ground or a wall: it comes
+ * in closer instead, and eases back out when the way is clear.
  */
 export default function ThirdPersonCamera({ fov = 55 }: { fov?: number }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const gl = useThree((s) => s.gl);
-  const state = useRef({ lastDrag: -10, t: 0, dist: cameraRig.distance, pos: new THREE.Vector3(), look: new THREE.Vector3() }).current;
+  const state = useRef({ lastDrag: -10, t: 0, dist: cameraRig.distance, fly: 0, fov, pos: new THREE.Vector3(), look: new THREE.Vector3() }).current;
 
   // Dragging on the view turns the camera; the wheel and a pinch zoom it.
   useEffect(() => {
@@ -103,38 +104,56 @@ export default function ThirdPersonCamera({ fov = 55 }: { fov?: number }) {
   }, [camera, fov]);
 
   useFrame((_, delta) => {
-    // A game in progress owns the camera; coming back, glide in from where it left it.
-    if (useWorld.getState().activity) {
+    // A game in progress (or a cutscene) owns the camera; coming back, glide in from where it left it.
+    if (useWorld.getState().activity || cutscene.active) {
       state.pos.copy(camera.position).sub(SURFACE_ORIGIN);
+      state.look.copy(cutscene.look);
+      state.fov = camera.fov;
       return;
     }
     const dt = Math.min(delta, 1 / 30);
     state.t += dt;
     const e = explorer;
+    state.fly += ((e.flying ? 1 : 0) - state.fly) * ease(e.flying ? 2.2 : 1.4, dt);
+    const fly = state.fly;
+    const free = state.t - state.lastDrag > (e.flying ? 1.1 : 1.6);
 
-    // Walking without touching the camera: it drifts back behind the explorer.
-    if (e.speed > 1.2 && state.t - state.lastDrag > 1.6) {
-      cameraRig.yaw = wrap(cameraRig.yaw + wrap(e.heading - cameraRig.yaw) * ease(0.9 * Math.min(1, e.speed / 4), dt));
+    // Walking without touching the camera: it drifts back behind the explorer (in flight, sooner and quicker,
+    // and settling a little above, lower when climbing so the sky ahead shows).
+    if (e.speed > 1.2 && free) {
+      cameraRig.yaw = wrap(cameraRig.yaw + wrap(e.heading - cameraRig.yaw) * ease((0.9 + fly * 1.1) * Math.min(1, e.speed / 4), dt));
+    }
+    if (fly > 0.05 && free) {
+      const want = 0.3 - THREE.MathUtils.clamp(e.vy / 5, -0.6, 1) * 0.16;
+      cameraRig.pitch += (want - cameraRig.pitch) * ease(0.9 * fly, dt);
+    }
+    // The lens opens a little in flight, more in a dive.
+    const lens = fov + fly * (5 + THREE.MathUtils.clamp((e.speed - 8) / 5.5, 0, 1) * 7);
+    if (Math.abs(lens - state.fov) > 0.01) {
+      state.fov += (lens - state.fov) * ease(3, dt);
+      camera.fov = state.fov;
+      camera.updateProjectionMatrix();
     }
 
     const tx = e.x;
-    const ty = e.y + EYE;
+    const ty = e.y + EYE - fly * 0.3;
     const tz = e.z;
     const cp = Math.cos(cameraRig.pitch);
     const bx = Math.sin(cameraRig.yaw) * cp;
     const by = Math.sin(cameraRig.pitch);
     const bz = Math.cos(cameraRig.yaw) * cp;
 
-    // How far back the camera can go before it meets the ground or something solid.
-    let reach = cameraRig.distance;
+    // How far back the camera can go before it meets the ground or something solid (further back in flight).
+    const far = cameraRig.distance + fly * 1.0;
+    let reach = far;
     const steps = 18;
     for (let i = 1; i <= steps; i++) {
-      const d = (cameraRig.distance * i) / steps;
+      const d = (far * i) / steps;
       const x = tx + bx * d;
       const y = ty + by * d;
       const z = tz + bz * d;
       if (y < heightAt(x, z) + CLEAR || blocked(x, y, z)) {
-        reach = Math.max(MIN_DIST * 0.5, (cameraRig.distance * (i - 1)) / steps - 0.1);
+        reach = Math.max(MIN_DIST * 0.5, (far * (i - 1)) / steps - 0.1);
         break;
       }
     }
@@ -165,8 +184,12 @@ function blocked(x: number, y: number, z: number) {
   for (const c of getColliders()) {
     if (c.y1 !== undefined && y > c.y1) continue;
     if (c.y0 !== undefined && y < c.y0) continue;
+    // (Leaves fade away near the camera: it can pass through them.)
+    if (c.soft) continue;
     if (c.kind === "circle") {
       if (Math.hypot(x - c.x, z - c.z) < c.r + CLEAR * 0.5) return true;
+    } else if (c.kind === "ring") {
+      if (Math.abs(Math.hypot(x - c.x, z - c.z) - c.r) < c.w + CLEAR * 0.5) return true;
     } else {
       const rot = c.rot ?? 0;
       const px = x - c.x;

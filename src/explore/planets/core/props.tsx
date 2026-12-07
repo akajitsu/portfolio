@@ -3,7 +3,7 @@
 import type { ThreeElements } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { heightAt } from "@/explore/planets/core/runtime";
+import { addCollider, heightAt, type Collider } from "@/explore/planets/core/runtime";
 
 /** The page's own font (Montserrat), for text drawn onto textures. */
 export const pageFont = () => (typeof document === "undefined" ? "sans-serif" : getComputedStyle(document.body).fontFamily || "sans-serif");
@@ -148,6 +148,17 @@ export function Lanterns({ points, color = "#ffcf7a" }: { points: [number, numbe
     });
     for (const r of [posts, irons, glows]) if (r.current) r.current.instanceMatrix.needsUpdate = true;
   }, [points]);
+  // Solid: the post, and the lantern hanging over the path (high enough to walk under, not to fly through).
+  useEffect(() => {
+    const off = points.flatMap(([x, z, facing = 0]) => {
+      const g = heightAt(x, z);
+      return [
+        addCollider({ kind: "circle", x, z, r: 0.16, y1: g + 2.4 }),
+        addCollider({ kind: "box", x: x + 0.25 * Math.cos(facing), z: z - 0.25 * Math.sin(facing), w: 0.42, d: 0.17, rot: facing, y0: g + 1.58, y1: g + 2.42 }),
+      ];
+    });
+    return () => off.forEach((f) => f());
+  }, [points]);
   return (
     <>
       <instancedMesh ref={posts} args={[assets.post, assets.wood, points.length]} frustumCulled={false} />
@@ -198,6 +209,22 @@ export function Arch({ x, z, facing, name, subtitle, color = "#e2b866" }: { x: n
     },
     [assets],
   );
+  // Solid: the pillars, and the arch over the way through (with its name board).
+  useEffect(() => {
+    const c = Math.cos(facing);
+    const s = Math.sin(facing);
+    // A point across the arch (local x), in the world.
+    const at = (lx: number) => ({ x: x + lx * c, z: z - lx * s });
+    const parts: Collider[] = [
+      { kind: "circle", ...at(-2.1), r: 0.42, y1: y + 4.22 },
+      { kind: "circle", ...at(2.1), r: 0.42, y1: y + 4.22 },
+      { kind: "box", ...at(0), w: 0.95, d: 0.2, rot: facing, y0: y + 4.06, y1: y + 6.45 },
+      { kind: "box", ...at(-1.62), w: 0.68, d: 0.2, rot: facing, y0: y + 4.06, y1: y + 5.7 },
+      { kind: "box", ...at(1.62), w: 0.68, d: 0.2, rot: facing, y0: y + 4.06, y1: y + 5.7 },
+    ];
+    const off = parts.map(addCollider);
+    return () => off.forEach((f) => f());
+  }, [x, y, z, facing]);
   return (
     <group position={[x, y, z]} rotation={[0, facing, 0]}>
       <mesh geometry={assets.pillar} material={assets.stone} position={[-2.1, 2.1, 0]} />

@@ -117,6 +117,21 @@ const BARK_DARK = new THREE.Color("#4a3123");
 const BARK_LIGHT = new THREE.Color("#8a5f40");
 
 /** A limb: a tapered, slightly bending cylinder from `from` toward `dir`, bark-coloured, darker at the foot. */
+/**
+ * What makes a plant solid: a tree's trunk and the heart of its crown (not to
+ * be flown through, but high enough to walk under: low leaves just brush
+ * past), or a bush. Leaves are soft: the camera may pass through them.
+ */
+export function plantSolids(p: Plant): Collider[] {
+  if (p.kind !== "tree") return [{ kind: "circle", x: p.x, z: p.z, r: p.crown * 0.62, y1: p.y + p.crown * 0.9, soft: true }];
+  const trunkH = p.height * 0.62;
+  const crownY = p.y + p.height - p.crown * 0.95;
+  return [
+    { kind: "circle", x: p.x, z: p.z, r: 0.16 + p.crown * 0.05 + 0.25, y1: p.y + trunkH },
+    { kind: "circle", x: p.x, z: p.z, r: p.crown * 0.78, y0: Math.max(crownY - p.crown * 0.55, p.y + 1.75), y1: crownY + p.crown * 0.66, soft: true },
+  ];
+}
+
 function limb(from: THREE.Vector3, dir: THREE.Vector3, length: number, r0: number, r1: number, rand: () => number) {
   const g = new THREE.CylinderGeometry(r1, r0, length, 7, 5, false);
   g.translate(0, length / 2, 0);
@@ -168,11 +183,11 @@ function build(plants: Plant[], palette: string[], quality: number): Built {
         const d = new THREE.Vector3(Math.cos(a) * 0.8, 1, Math.sin(a) * 0.8);
         parts.push(limb(at, d, p.crown * (0.7 + rand() * 0.3), r0 * 0.45, r0 * 0.18, rand));
       }
-      colliders.push({ kind: "circle", x: p.x, z: p.z, r: r0 + 0.25, y1: p.y + trunkH });
       crownC.set(p.x, p.y + p.height - p.crown * 0.95, p.z).addScaledVector(lean, trunkH * 0.15);
     } else {
       crownC.set(p.x, p.y + p.crown * 0.5, p.z);
     }
+    colliders.push(...plantSolids(p));
     // The crown: a main cluster and a few around it, flattened a little.
     const clusters: [THREE.Vector3, number][] = [[crownC.clone(), p.crown * (isTree ? 0.72 : 0.78)]];
     const extra = isTree ? 3 + Math.floor(rand() * 3) : 1 + Math.floor(rand() * 2);
@@ -232,7 +247,7 @@ function build(plants: Plant[], palette: string[], quality: number): Built {
 
 /**
  * Trees and bushes. `plants` are in the parent's coordinates (the planet's,
- * or an island's); `solid` makes tree trunks block the explorer.
+ * or an island's); `solid` makes trees (trunk and crown) and bushes block the explorer.
  */
 export function Foliage({ plants, palette, atmosphere: a, solid = false, wind = 1 }: { plants: Plant[]; palette: string[]; atmosphere: Atmosphere; solid?: boolean; wind?: number }) {
   const quality = useWorld((s) => s.quality);
@@ -344,7 +359,7 @@ export function Foliage({ plants, palette, atmosphere: a, solid = false, wind = 
     },
     [mats],
   );
-  // Trunks are solid (when asked): registered for as long as the plants stand.
+  // Trees and bushes are solid (when asked): registered for as long as the plants stand.
   useEffect(() => {
     if (!solid) return;
     const off = built.colliders.map(addCollider);

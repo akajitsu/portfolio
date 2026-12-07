@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { cutsceneControls } from "@/explore/lib/cine";
 import { arrivalControls, jumpControls } from "@/explore/lib/director";
 import { worldById } from "@/explore/data/worlds";
 import { interact } from "@/explore/planets/core/runtime";
@@ -54,7 +55,15 @@ export function useInteractionKeys() {
       // On a planet: E (or Enter) uses what the explorer is next to; Escape
       // pauses and resumes (an activity handles its own Escape first).
       if (s.surface) {
-        if (s.surface.stage !== "exploring") return;
+        // The landing or take-off playing: Escape, Enter or Space skips it.
+        if (s.surface.stage !== "exploring") {
+          const onControl = !!t && /^(BUTTON|A|SUMMARY|INPUT)$/.test(t.tagName);
+          if (!e.repeat && (e.key === "Escape" || ((e.key === "Enter" || e.code === "Space") && !onControl))) {
+            e.preventDefault();
+            cutsceneControls.request();
+          }
+          return;
+        }
         if (e.key === "Escape") {
           if (s.activity) return;
           if (s.panel) s.closePanel();

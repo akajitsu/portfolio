@@ -4,9 +4,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useWorld } from "@/explore/store/world";
-import { SURFACE_ORIGIN, heightAt } from "@/explore/planets/core/runtime";
+import { SURFACE_ORIGIN, addCollider, heightAt, type Collider } from "@/explore/planets/core/runtime";
 import { NOISE_GLSL, useFieldTexture, type Field } from "@/explore/planets/core/ground";
-import { Foliage, type Plant } from "@/explore/planets/core/foliage";
+import { Foliage, plantSolids, type Plant } from "@/explore/planets/core/foliage";
 
 // ─── A planet's sky, light and air ───────────────────────────────────────────
 // Golden-hour worlds after the reference's mood (warm low sun, soft haze,
@@ -708,16 +708,52 @@ export function FloatingIsland({
       return { kind: i === 0 || rand() < 0.6 ? ("tree" as const) : ("bush" as const), x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.85 - (r / 6) ** 2 * 0.9, height: crown * 2.4, crown, color: Math.floor(rand() * 6), seed: i + 1 + Math.round(phase * 10) };
     });
   }, [phase, trees]);
+  const leafy = !!(atmosphere && palette && trees > 0);
+  // Solid, for the explorer on the wing: the rock in layers (as wide as it is at
+  // each layer's top), the grassy dome stepping up to its crown, and the trees.
+  // Each keeps its height on the island (yy0, yy1), moving with it as it drifts.
+  const solids = useMemo(() => {
+    const [px, py, pz] = position;
+    const s = scale;
+    const rock: Collider[] = (
+      [
+        [6.5, -1.5, 0.3],
+        [4.6, -1.5, 0.62],
+        [2.6, -1.5, 0.88],
+        [6.3, -4, -1.5],
+        [5.75, -6.5, -4],
+        [4.5, -8, -6.5],
+        [3.05, -9.2, -8],
+      ] as const
+    ).map(([r, y0, y1]) => ({ kind: "circle", x: 0, z: 0, r, y0, y1 }));
+    return [...rock, ...(leafy ? plants.flatMap(plantSolids) : [])].map((c) => {
+      const yy0 = (c.y0 ?? -1.5) * s;
+      const yy1 = (c.y1 ?? 0) * s;
+      const at = { x: px + c.x * s, z: pz + c.z * s, y0: py + yy0, y1: py + yy1 };
+      const solid: Collider = c.kind === "box" ? { ...c, ...at, w: c.w * s, d: c.d * s } : c.kind === "ring" ? { ...c, ...at, r: c.r * s, w: c.w * s } : { ...c, ...at, r: c.r * s };
+      return { solid, yy0, yy1 };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [position[0], position[1], position[2], scale, plants, leafy]);
+  useEffect(() => {
+    const off = solids.map((it) => addCollider(it.solid));
+    return () => off.forEach((f) => f());
+  }, [solids]);
   const reduce = useWorld((s) => s.reducedMotion);
   useFrame(({ clock }) => {
-    if (!group.current || reduce) return;
-    group.current.position.y = position[1] + Math.sin(clock.elapsedTime * speed + phase) * 0.8;
+    if (!group.current) return;
+    if (!reduce) group.current.position.y = position[1] + Math.sin(clock.elapsedTime * speed + phase) * 0.8;
+    const y = group.current.position.y;
+    for (const it of solids) {
+      it.solid.y0 = y + it.yy0;
+      it.solid.y1 = y + it.yy1;
+    }
   });
   return (
     <group ref={group} position={position} scale={scale}>
       <mesh geometry={assets.cap} material={assets.topMat} />
       <mesh geometry={assets.base} material={assets.rockMat} />
-      {atmosphere && palette && trees > 0 && <Foliage plants={plants} palette={palette} atmosphere={atmosphere} wind={0.6} />}
+      {leafy && atmosphere && palette && <Foliage plants={plants} palette={palette} atmosphere={atmosphere} wind={0.6} />}
     </group>
   );
 }

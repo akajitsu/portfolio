@@ -13,9 +13,11 @@ import { RUN_SPEED, WALK_SPEED } from "@/explore/planets/core/ExplorerController
 // cloth, deep blue strewn with twinkling stars and a gold-threaded
 // constellation, hemmed in gold with a scalloped edge, lined in dusk blue.
 // The cape hangs from the shoulders under a star-clasped collar; it streams
-// back when running, spreads in the air and sways as you turn, and is kept
-// clear of the body, arms and legs every frame, so it never passes through
-// them. Warm light catches every edge (a rim light, like walking into the
+// back when running, spreads in the air and sways as you turn, and in flight
+// opens into wings — the traveller leans into the wind, arms out, the cloth
+// spread wide between them, beating on each wingbeat and rippling in the
+// glide. It is kept clear of the body, arms and legs every frame, so it never
+// passes through them. Warm light catches every edge (a rim light, like walking into the
 // sun). Simple shapes, animated by code — no imported models.
 
 /** The cape's cloth: columns across, rows down. */
@@ -27,6 +29,11 @@ const CAPE_LEN = 0.66;
 const CAPE_R_TOP = 0.168;
 const CAPE_FLARE = 0.15;
 const CAPE_SPAN = 1.02;
+/** Flying: how far the cape spreads either side (its wingtips), and where the body pivots as it leans into the wind (the chest). */
+const WING_SPAN = 0.8;
+const PIVOT = 0.68;
+/** A wingbeat: up, then a hard stroke down (seconds). */
+const BEAT = 0.55;
 
 /** A traveller's colours. `cape` runs top → middle → hem. */
 export type Palette = {
@@ -545,7 +552,7 @@ export default function ExplorerModel({ who = explorer, palette = TRAVELLER, han
   const orb = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const handSlot = useRef<THREE.Group>(null);
-  const anim = useRef({ phase: 0, t: 0, air: 0, lift: 0, spread: 0, heading: 0, turn: 0, sway: 0, started: false });
+  const anim = useRef({ phase: 0, t: 0, air: 0, lift: 0, spread: 0, heading: 0, turn: 0, sway: 0, started: false, fly: 0, pitch: 0, bank: 0, flaps: 0, beat: 9, stroke: 0 });
 
   // The explorer's right hand, for a game to put something in (a racket).
   useEffect(() => {
@@ -754,41 +761,67 @@ export default function ExplorerModel({ who = explorer, palette = TRAVELLER, han
     a.turn += (dh / Math.max(dt, 1e-3) - a.turn) * k(6);
     a.sway += (THREE.MathUtils.clamp(-a.turn * 0.12, -0.6, 0.6) - a.sway) * k(4);
 
-    // Legs: stride while walking, tuck in the air.
+    // Flying: lean into the wind (more in a dive, less climbing), bank into turns, beat the wings.
+    a.fly += ((e.flying ? 1 : 0) - a.fly) * k(e.flying ? 4 : 3.2);
+    const fly = a.fly;
+    if (e.flaps !== a.flaps) {
+      a.flaps = e.flaps;
+      a.beat = 0;
+    }
+    a.beat += dt;
+    const dive = THREE.MathUtils.clamp((e.speed - 8.6) / 5, 0, 1);
+    const climb = THREE.MathUtils.clamp(e.vy / 4.8, 0, 1);
+    a.pitch += (-(1.02 + dive * 0.3 - climb * 0.42) * fly - a.pitch) * k(5);
+    a.bank += (THREE.MathUtils.clamp(a.turn * 0.24, -0.65, 0.65) * fly - a.bank) * k(4);
+    // The wings' stroke: +1 raised, −1 swept down. A wingbeat; steady beats while rising; a slow sway in the glide.
+    let stroke = Math.sin(a.t * 2.1) * 0.08;
+    if (a.beat < BEAT) {
+      const q = a.beat / BEAT;
+      stroke += Math.sin(q * Math.PI * 2) * (q < 0.5 ? 0.9 : 1.15);
+    } else stroke += Math.sin(a.t * 12.5) * 0.6 * climb;
+    a.stroke += (stroke * fly - a.stroke) * k(18);
+
+    // Legs: stride while walking, tuck in the air, trail behind in flight.
     if (legL.current && legR.current) {
-      legL.current.rotation.x = swing - a.air * 0.5;
-      legR.current.rotation.x = -swing + a.air * 0.2;
+      legL.current.rotation.x = swing - a.air * (1 - fly) * 0.5 - fly * (0.3 + Math.sin(a.t * 3.1) * 0.05);
+      legR.current.rotation.x = -swing + a.air * (1 - fly) * 0.2 - fly * (0.12 + Math.sin(a.t * 3.1 + 1.3) * 0.05);
     }
-    // Arms: swing against the legs; out like wings in the air; the right one reaches to interact.
+    // Arms: swing against the legs; out a little in the air; spread wide as the wings' leading edge in flight,
+    // beating with them; the right one reaches to interact. (A turn about z lifts the left arm (−x) out with a
+    // negative angle, the right with a positive; a turn about y sweeps them back, which in flight is up.)
     if (armL.current && armR.current) {
-      armL.current.rotation.x = -swing * 0.8;
-      armL.current.rotation.z = 0.18 + a.air * 0.9;
+      const out = 0.2 + a.air * (1 - fly) * 0.8 + fly * 1.32;
+      const sweep = fly * (0.12 + a.stroke * 0.55);
+      armL.current.rotation.set(-swing * 0.8 * (1 - fly), sweep, -out);
       // Reaching: forward and a little up (the face looks toward −z, so a positive turn about x).
-      armR.current.rotation.x = swing * 0.8 + e.reach * 2.1;
-      armR.current.rotation.z = -0.18 - a.air * 0.9;
+      armR.current.rotation.set(swing * 0.8 * (1 - fly) + e.reach * 2.1, -sweep, out);
     }
-    // Body: a bob in step, a lean into speed, breathing at rest, a squash on landing.
+    // Body: a bob in step, a lean into speed, breathing at rest, a squash on landing — in flight, leaning into
+    // the wind about the chest and banking about the way it's going.
     const bob = Math.abs(Math.sin(a.phase)) * 0.045 * move * (1 - a.air);
     const breathe = Math.sin(a.t * 2.2) * 0.012 * (1 - move);
-    body.current.position.y = bob;
-    body.current.rotation.x = -run * 0.16 + a.air * 0.1;
+    body.current.rotation.order = "ZXY";
+    body.current.rotation.set((-run * 0.16 + a.air * 0.1) * (1 - fly) + a.pitch, 0, a.bank);
+    v3.set(0, PIVOT, 0).applyEuler(body.current.rotation);
+    body.current.position.set(-v3.x, PIVOT - v3.y + bob, -v3.z);
     const squash = e.landed * 0.15;
     body.current.scale.set(1 + squash * 0.6, 1 - squash + breathe, 1 + squash * 0.6);
     if (head.current) {
-      head.current.rotation.x = run * 0.12 - a.air * 0.12 + Math.sin(a.t * 1.3) * 0.02 * (1 - move);
-      head.current.rotation.z = Math.sin(a.phase * 0.5) * 0.04 * move;
+      // In flight the head lifts to look where it's going.
+      head.current.rotation.x = (run * 0.12 - a.air * 0.12) * (1 - fly) - a.pitch * 0.72 + Math.sin(a.t * 1.3) * 0.02 * (1 - move);
+      head.current.rotation.z = Math.sin(a.phase * 0.5) * 0.04 * move - a.bank * 0.3;
     }
 
     // ── The cape: hangs round the back, streams back with speed, spreads in the air, sways on turns ──
     a.lift += (run * 0.9 + move * 0.25 - a.lift) * k(5);
-    a.spread += (a.air - a.spread) * k(a.air > a.spread ? 6 : 3);
+    a.spread += (a.air * (1 - fly) - a.spread) * k(a.air > a.spread ? 6 : 3);
     const { geo, across, down } = assets.cape;
     const arr = (geo.attributes.position as THREE.BufferAttribute).array as Float32Array;
     // What the cape mustn't pass through: the hands and elbows, the knees and feet (body space).
     const limbs: [number, number, number, number][] = [];
     const limb = (grp: THREE.Group | null, ox: number, oy: number, ly: number, r: number) => {
       if (!grp) return;
-      e3.set(grp.rotation.x, 0, grp.rotation.z);
+      e3.copy(grp.rotation);
       v3.set(0, ly, 0).applyEuler(e3);
       limbs.push([ox + v3.x, oy + v3.y, v3.z, r]);
     };
@@ -800,7 +833,10 @@ export default function ExplorerModel({ who = explorer, palette = TRAVELLER, han
     limb(legL.current, -0.075, 0.42, -0.36, 0.08);
     limb(legR.current, 0.075, 0.42, -0.2, 0.075);
     limb(legR.current, 0.075, 0.42, -0.36, 0.08);
-    const back = a.lift * 0.95 + a.spread * 0.55; // how far the lower cape swings back (radians at the hem)
+    // The elbows and hands spread wide in flight: the cloth must clear them all along.
+    limb(armL.current, -0.17, 0.8, -0.2, 0.07);
+    limb(armR.current, 0.17, 0.8, -0.2, 0.07);
+    const back = (a.lift * 0.95 + a.spread * 0.55) * (1 - fly); // how far the lower cape swings back (radians at the hem)
     const flutterAmp = 0.03 + a.lift * 0.07 + a.spread * 0.05;
     const flutterRate = 3 + a.lift * 6;
     for (let n = 0; n < across.length; n++) {
@@ -818,6 +854,21 @@ export default function ExplorerModel({ who = explorer, palette = TRAVELLER, han
       z += Math.sin(bend) * len * (0.55 + 0.45 * Math.cos(theta));
       // A gentle billow across, so the cloth isn't a flat shell.
       z += Math.sin(u * Math.PI * 2.5 + a.t * 0.8) * 0.008 * v;
+      if (fly > 0.001) {
+        // The wing: the top still at the collar, the sides opening out wide (toward the hands, then the
+        // wingtips), the cloth trailing back down the body (behind it, in flight) and filled by the air
+        // from below (its back, now facing up, billows out), beating with the arms and rippling at the hem.
+        const open = 1 - (1 - v) * (1 - v);
+        const ws = Math.abs(u);
+        const wx = u * (CAPE_R_TOP * 0.95 + (WING_SPAN - CAPE_R_TOP) * open);
+        const wy = CAPE_TOP - v * CAPE_LEN * 0.92 + ws * ws * open * 0.1;
+        let wz = CAPE_R_TOP + 0.04 + 0.13 * v * (1 - u * u) + 0.05 * open * ws;
+        wz += a.stroke * 0.32 * Math.pow(ws, 1.4) * (0.4 + 0.6 * open);
+        wz += Math.sin(a.t * (7 + dive * 6) - v * 6 + u * 1.7) * (0.012 + dive * 0.02) * v;
+        x += (wx - x) * fly;
+        y += (wy - y) * fly;
+        z += (wz - z) * fly;
+      }
       // Keep clear of the body…
       const rad = Math.hypot(x, z);
       const want = bodyRadius(y) + 0.022;
@@ -845,9 +896,9 @@ export default function ExplorerModel({ who = explorer, palette = TRAVELLER, han
     geo.attributes.position.needsUpdate = true;
     geo.computeVertexNormals();
 
-    // The companion light bobs at the shoulder.
+    // The companion light bobs at the shoulder (in flight, above the wing).
     if (orb.current) {
-      orb.current.position.set(0.36 + Math.sin(a.t * 0.9) * 0.05, 1.25 + Math.sin(a.t * 1.7) * 0.07, 0.12 + Math.cos(a.t * 0.9) * 0.05);
+      orb.current.position.set(0.36 + Math.sin(a.t * 0.9) * 0.05 - fly * 0.1, 1.25 + Math.sin(a.t * 1.7) * 0.07 + fly * 0.12, 0.12 + Math.cos(a.t * 0.9) * 0.05 + fly * 0.2);
     }
 
     // The shadow stays on the ground, smaller and fainter the higher the jump.
